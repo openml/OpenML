@@ -328,6 +328,7 @@ class ElasticSearch {
 
     public function index($type, $id = false, $altmetrics=True, $verbosity=0) {
         if (!$this->enabled) { return; }
+
         //bootstrap
         $indexParams['index'] = $type;
         if(! $this->client->indices()->getMapping($indexParams))
@@ -747,22 +748,22 @@ class ElasticSearch {
     }
 
     private function index_study($id, $start_id = 0, $altmetrics=True, $verbosity=0) {
-
         $params['index'] = 'study';
         $params['type'] = 'study';
         $studies = $this->db->query('select * from study' . ($id ? ' where id=' . $id : ''));
 
-        if ($id and ! $studies)
+        if ($id and ! $studies) {
             return 'Error: study ' . $id . ' is unknown';
-        elseif (! $studies)
+        }
+        elseif (! $studies){
             return 'Nothing to index';
+        }
         foreach ($studies as $s) {
             $params['body'][] = array(
                 'index' => array(
                     '_id' => $s->id
                 )
             );
-
             $params['body'][] = $this->build_study($s);
         }
 
@@ -802,11 +803,20 @@ class ElasticSearch {
         $flows_tagged = NULL;
         $runs_tagged = NULL;
 
-        if($d->legacy == 'y'){
-          $data_tagged = $this->db->query("select id from dataset_tag where tag='study_" . $d->id . "'");
-          $task_tagged = $this->db->query("select id from task_tag where tag='study_" . $d->id . "'");
-          $flows_tagged = $this->db->query("select id from implementation_tag where tag='study_" . $d->id . "'");
-          $runs_tagged = $this->db->query("select id from run_tag where tag='study_" . $d->id . "'");
+        // Setups were never part of indexing even if they used to belong to a study, so for now we don't index 
+        // setup collection counts. We probably want to disable them altogether.
+        if($d->main_entity_type == 'study'){
+          $child_studies = $this->db->query("select child_id from study_study where parent_id=" . $d->id);
+          $identifiers = implode(',', array_map('strval', array_column($child_studies, 'child_id')));
+
+          $data_tagged = $this->db->query("select dataset_id from dataset_study where study_id in (" . $identifiers . ")");
+          $task_tagged = $this->db->query("select task_id from task_study where study_id in (" . $identifiers . ")");
+          $flows_tagged = $this->db->query("select implementation_id from implementation_study where study_id in (". $identifiers . ")");
+          $runs_tagged = $this->db->query("select run_id from run_study where study_id in (" . $identifiers . ")");
+        } elseif ($d->main_entity_type == 'dataset') {
+          $data_tagged = $this->db->query("select dataset_id as id from dataset_study where study_id=" . $d->id);
+        } elseif ($d->main_entity_type == 'implementation') {
+          $flows_tagged = $this->db->query("select implementation_id as id from implementation_study where study_id=" . $d->id);
         } elseif ($d->main_entity_type == 'task') {
           $task_tagged = $this->db->query("select task_id as id from task_study where study_id=" . $d->id);
           $data_tagged = $this->db->query("select value as id from task_inputs where input='source_data' and task_id in (select task_id from task_study where study_id=" . $d->id . ")");
