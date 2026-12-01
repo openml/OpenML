@@ -818,27 +818,15 @@ class ElasticSearch {
         }
         if ($data_tagged){
           $study['datasets_included'] = count($data_tagged);
-          foreach ($data_tagged as $t){
-              $this->index_data($t->id);
-            }
         }
         if ($task_tagged){
           $study['tasks_included'] = count($task_tagged);
-          foreach ($task_tagged as $t){
-              $this->index_task($t->id);
-            }
         }
         if ($flows_tagged){
           $study['flows_included'] = count($flows_tagged);
-          foreach ($flows_tagged as $t){
-              $this->index_flow($t->id);
-            }
         }
         if ($runs_tagged){
           $study['runs_included'] = count($runs_tagged);
-          foreach ($runs_tagged as $t){
-              $this->index_run($t->id);
-            }
         }
         return $study;
     }
