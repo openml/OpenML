@@ -733,11 +733,32 @@ class Api_study extends MY_Api_Model {
       $this->returnError(602, $this->version);
       return;
     }
+
+    $get_entity_identifiers_for_study = function($study_id, $entity_type) {
+      $result = $this->db->query("select ${entity_type}_id from {$entity_type}_study where study_id={$study_id}");
+      return array_column($result->result_array(), "${entity_type}_id");
+    };
     
+    $entity_name_map = [ 'dataset' => 'data', 'implementation' => 'flows', 'setup' => 'setups', 'task' => 'tasks', 'run' => 'runs' ];
     if ($study->main_entity_type == 'run') {
       $res = $this->Run_study->get_entities($study->id);
     } else if ($study->main_entity_type == 'task') {
       $res = $this->Task_study->get_entities($study->id);
+    } else if (in_array($study->main_entity_type, array_keys($entity_name_map))) {
+      // only dataset, implementation, or setup studies at this point
+      $name = $entity_name_map[$study->main_entity_type];
+      $res[$name] = $get_entity_identifiers_for_study($study->id, $study->main_entity_type);
+    } else if ($study->main_entity_type == 'study') {
+      $child_studies = $this->db->query(
+        "select study.id as id, study.main_entity_type as main_entity_type
+        from study
+        join study_study on study_study.child_id=study.id
+        where study_study.parent_id={$study->id}"
+      );
+      foreach ($child_studies->result_object() as $child) {
+        $name = $entity_name_map[$child->main_entity_type];
+        $res[$name] = $get_entity_identifiers_for_study($child->id, $child->main_entity_type);
+      }
     } else {
       $this->returnError(604, $this->version);
       return;
