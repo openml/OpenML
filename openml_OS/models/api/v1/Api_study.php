@@ -710,11 +710,7 @@ class Api_study extends MY_Api_Model {
       return;
     }
 
-    if ($study->legacy == 'y') {
-      $this->_legacy_study_get($study, $entity_type);
-    } else {
-      $this->_study_get($study, $entity_type);
-    }
+    $this->_study_get($study, $entity_type);
   }
 
   private function study_by_alias($study_alias, $entity_type) {
@@ -725,69 +721,11 @@ class Api_study extends MY_Api_Model {
       return;
     }
     
-    if ($study->legacy == 'y') {
-      $this->_legacy_study_get($study, $entity_type);
-    } else {
-      $this->_study_get($study, $entity_type);
-    }
+    $this->_study_get($study, $entity_type);
   }
   
-  // TODO: remove ASAP
   private function _legacy_study_get($study, $entity_type) {
-    $valid_entity_types = array('runs', 'flows', 'setups', 'data', 'tasks', NULL);
-    if (!in_array($entity_type, $valid_entity_types)) {
-      $this->returnError(600, $this->version, $this->openmlGeneralErrorCode, 'Got: ' . $entity_type);
-      return;
-    }
-
-    if ($study->creator != $this->user_id && $study->visibility != 'public') {
-      $this->returnError(602, $this->version);
-      return;
-    }
-
-    $tags = $this->Study_tag->getWhere('study_id = ' . $study->id);
-    if ($tags == false) {
-      $this->returnError(603, $this->version);
-      return;
-    }
-
-    $data = null;
-    $tasks = null;
-    $flows = null;
-    $setups = null;
-    $runs = null;
-
-    if ($entity_type == null || $entity_type == 'data') {
-      $data = $this->Study_tag->getDataIdsFromStudy($study->id);
-    }
-
-    if ($entity_type == null || $entity_type == 'tasks') {
-      $tasks = $this->Study_tag->getTaskIdsFromStudy($study->id);
-    }
-
-    if ($entity_type == null || $entity_type == 'flows') {
-      $flows = $this->Study_tag->getFlowIdsFromStudy($study->id);
-    }
-
-    if ($entity_type == null || $entity_type == 'setups') {
-      $setups = $this->Study_tag->getSetupIdsFromStudy($study->id);
-    }
-
-    if ($entity_type == null || $entity_type == 'runs') {
-      $runs = $this->Study_tag->getRunIdsFromStudy($study->id);
-    }
-
-    $template_values = array(
-      'study' => $study,
-      'tags' => $tags,
-      'data' => $data,
-      'tasks' => $tasks,
-      'flows' => $flows,
-      'setups' => $setups,
-      'runs' => $runs
-    );
-
-    $this->xmlContents('study-get', $this->version, $template_values);
+    die("Please file a bug report if you see this message.");
   }
   
   private function _study_get($study, $entity_type) {
