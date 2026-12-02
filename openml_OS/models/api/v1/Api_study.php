@@ -710,7 +710,7 @@ class Api_study extends MY_Api_Model {
       return;
     }
 
-    $this->_study_get($study);
+    $this->_study_get($study, $entity_type);
   }
 
   private function study_by_alias($study_alias, $entity_type) {
@@ -721,14 +721,20 @@ class Api_study extends MY_Api_Model {
       return;
     }
     
-    $this->_study_get($study);
+    $this->_study_get($study, $entity_type);
   }
   
   private function _legacy_study_get($study, $entity_type) {
     die("Please file a bug report if you see this message.");
   }
   
-  private function _study_get($study) {
+  private function _study_get($study, $entity_type) {
+    $allowed_types = array('data', 'tasks', 'flows', 'runs', 'setups', NULL);
+    if (!in_array($entity_type, $allowed_types)) {
+      $this->returnError(600, $this->version, $this->openmlGeneralErrorCode, 'Got: ' . $entity_type);
+      return;
+    }
+
     if ($study->creator != $this->user_id && $study->visibility != 'public') {
       $this->returnError(602, $this->version);
       return;
