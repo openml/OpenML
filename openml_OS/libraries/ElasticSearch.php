@@ -806,13 +806,24 @@ class ElasticSearch {
         // Setups were never part of indexing even if they used to belong to a study, so for now we don't index 
         // setup collection counts. We probably want to disable them altogether.
         if($d->main_entity_type == 'study'){
-          $child_studies = $this->db->query("select child_id from study_study where parent_id=" . $d->id);
-          $identifiers = implode(',', array_map('strval', array_column($child_studies, 'child_id')));
+          $child_studies = $this->db->query(
+            "select study_study.child_id as id, study.main_entity_type as type
+             from study_study
+             join study on study_study.child_id=study.id
+             where parent_id=" . $d->id
+          );
 
-          $data_tagged = $this->db->query("select dataset_id from dataset_study where study_id in (" . $identifiers . ")");
-          $task_tagged = $this->db->query("select task_id from task_study where study_id in (" . $identifiers . ")");
-          $flows_tagged = $this->db->query("select implementation_id from implementation_study where study_id in (". $identifiers . ")");
-          $runs_tagged = $this->db->query("select run_id from run_study where study_id in (" . $identifiers . ")");
+          foreach($child_studies as $child) {
+            if ($child->type == 'dataset') {
+              $data_tagged = $this->db->query("select dataset_id from dataset_study where study_id={$child->id}");
+            } else if ($child->type == 'task') {
+              $task_tagged = $this->db->query("select task_id from task_study where study_id={$child->id}");
+            } else if ($child->type == 'implementation') {
+              $flows_tagged = $this->db->query("select implementation_id from implementation_study where study_id={$child->id}");
+            } else if ($child->type == 'run') {
+              $runs_tagged = $this->db->query("select run_id from run_study where study_id={$child->id}");
+            }
+          }
         } elseif ($d->main_entity_type == 'dataset') {
           $data_tagged = $this->db->query("select dataset_id as id from dataset_study where study_id=" . $d->id);
         } elseif ($d->main_entity_type == 'implementation') {
