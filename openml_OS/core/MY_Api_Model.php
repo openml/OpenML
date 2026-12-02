@@ -320,6 +320,7 @@ class MY_Api_Model extends CI_Model {
       "study_206",
       "study_207",
     );
+    
     if (in_array($tag, $legacy_tags)) {
       $this->returnError(478, $this->version);
       return false;
