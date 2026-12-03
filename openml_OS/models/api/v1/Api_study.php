@@ -431,17 +431,17 @@ class Api_study extends MY_Api_Model {
       }
     }
     
-    if ($study->main_entity_type == 'run') {
-      $res = $this->Run_study->get_entities($study->id)['runs'];
-    } else if ($study->main_entity_type == 'task') {
-      $res = $this->Task_study->get_entities($study->id)['tasks'];
-    }
+    $associated_entities_count = $this->db->query(
+      "select count({$study->main_entity_type}_id) as entity_count
+       from {$study->main_entity_type}_study
+       where study_id={$study->id};"
+    )->result_array()[0]['entity_count'];
     
     $template_vars = array(
       'id' => $study->id,
       'main_entity_type' => $study->main_entity_type,
       'function_type' => $attach ? 'attach' : 'detach',
-      'count' => count($res),
+      'count' => $associated_entities_count,
     );
     
     $this->xmlContents('study-attach-detach', $this->version, $template_vars);
