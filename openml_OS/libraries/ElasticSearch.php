@@ -752,12 +752,13 @@ class ElasticSearch {
         $params['type'] = 'study';
         $studies = $this->db->query('select * from study' . ($id ? ' where id=' . $id : ''));
 
-        if ($id and ! $studies) {
-            return 'Error: study ' . $id . ' is unknown';
-        }
-        elseif (! $studies){
+        if (! $studies) {
+            if ($id) {
+                return 'Error: study ' . $id . ' is unknown';
+            }
             return 'Nothing to index';
         }
+
         foreach ($studies as $s) {
             $params['body'][] = array(
                 'index' => array(
