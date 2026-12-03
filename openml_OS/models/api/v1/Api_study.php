@@ -729,8 +729,20 @@ class Api_study extends MY_Api_Model {
   }
   
   private function _study_get($study, $entity_type) {
-    $allowed_types = array('data', 'tasks', 'flows', 'runs', 'setups', NULL);
-    if (!in_array($entity_type, $allowed_types)) {
+    // If $entity_type is set, only the associated identifiers of that entity type are included in the response.
+    // It bears no relation to the `main_entity_type` of the study.
+    // For example, `/study/30/data` would have $entity_type 'data' and so only return associated datasets, not flows etc.
+    //
+    // The $entity_type filter was originally only supported for legacy studies but was added for modern studies too
+    // to avoid breaking previous behavior for people requesting used-to-be legacy studies.
+    // Since we are aiming for unintrusive alterations and the database queries are now fast and we do not know how 
+    // much this feature is used, for now we opted to use an inefficient implementation of fetching all associated data
+    // but only returning what is requested. Since formatting responses of larger studies still takes considerable time,
+    // this can still be quite useful and if nothing else at least preserves input/ouput patterns.
+    
+    // The REST API uses different terms than the database. The map below matches db names (as keys) to the API names (as values).
+    $entity_name_map = [ 'dataset' => 'data', 'implementation' => 'flows', 'setup' => 'setups', 'task' => 'tasks', 'run' => 'runs' ];
+    if (!(in_array($entity_type, array_values($entity_name_map)) || $entity_type == NULL)) {
       $this->returnError(600, $this->version, $this->openmlGeneralErrorCode, 'Got: ' . $entity_type);
       return;
     }
@@ -745,7 +757,6 @@ class Api_study extends MY_Api_Model {
       return array_column($result->result_array(), "${entity_type}_id");
     };
     
-    $entity_name_map = [ 'dataset' => 'data', 'implementation' => 'flows', 'setup' => 'setups', 'task' => 'tasks', 'run' => 'runs' ];
     if ($study->main_entity_type == 'run') {
       $res = $this->Run_study->get_entities($study->id);
     } else if ($study->main_entity_type == 'task') {
@@ -755,6 +766,9 @@ class Api_study extends MY_Api_Model {
       $name = $entity_name_map[$study->main_entity_type];
       $res[$name] = $get_entity_identifiers_for_study($study->id, $study->main_entity_type);
     } else if ($study->main_entity_type == 'study') {
+      // a study of studies shows the entities associated with the child studies, this
+      // matches the previous behavior for legacy studies. There is currently no supported
+      // way to create a 'study of studies'.
       $child_studies = $this->db->query(
         "select study.id as id, study.main_entity_type as main_entity_type
         from study
@@ -770,11 +784,11 @@ class Api_study extends MY_Api_Model {
       return;
     }
     
-    $data = isset($res['data']) ? $res['data'] : null;
-    $tasks = isset($res['tasks']) ? $res['tasks'] : null;
-    $flows = isset($res['flows']) ? $res['flows'] : null;
-    $setups = isset($res['setups']) ? $res['setups'] : null;
-    $runs = isset($res['runs']) ? $res['runs'] : null;
+    $data = ($entity_type == NULL || $entity_type == 'data') && isset($res['data']) ? $res['data'] : null;
+    $tasks = ($entity_type == NULL || $entity_type == 'tasks') && isset($res['tasks']) ? $res['tasks'] : null;
+    $flows = ($entity_type == NULL || $entity_type == 'flows') && isset($res['flows']) ? $res['flows'] : null;
+    $setups = ($entity_type == NULL || $entity_type == 'setups') && isset($res['setups']) ? $res['setups'] : null;
+    $runs = ($entity_type == NULL || $entity_type == 'runs') && isset($res['runs']) ? $res['runs'] : null;
     
     $template_values = array(
       'study' => $study,
