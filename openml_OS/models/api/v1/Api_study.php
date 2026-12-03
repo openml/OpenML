@@ -710,11 +710,7 @@ class Api_study extends MY_Api_Model {
       return;
     }
 
-    if ($study->legacy == 'y') {
-      $this->_legacy_study_get($study, $entity_type);
-    } else {
-      $this->_study_get($study, $entity_type);
-    }
+    $this->_study_get($study, $entity_type);
   }
 
   private function study_by_alias($study_alias, $entity_type) {
@@ -725,74 +721,29 @@ class Api_study extends MY_Api_Model {
       return;
     }
     
-    if ($study->legacy == 'y') {
-      $this->_legacy_study_get($study, $entity_type);
-    } else {
-      $this->_study_get($study, $entity_type);
-    }
+    $this->_study_get($study, $entity_type);
   }
   
-  // TODO: remove ASAP
   private function _legacy_study_get($study, $entity_type) {
-    $valid_entity_types = array('runs', 'flows', 'setups', 'data', 'tasks', NULL);
-    if (!in_array($entity_type, $valid_entity_types)) {
-      $this->returnError(600, $this->version, $this->openmlGeneralErrorCode, 'Got: ' . $entity_type);
-      return;
-    }
-
-    if ($study->creator != $this->user_id && $study->visibility != 'public') {
-      $this->returnError(602, $this->version);
-      return;
-    }
-
-    $tags = $this->Study_tag->getWhere('study_id = ' . $study->id);
-    if ($tags == false) {
-      $this->returnError(603, $this->version);
-      return;
-    }
-
-    $data = null;
-    $tasks = null;
-    $flows = null;
-    $setups = null;
-    $runs = null;
-
-    if ($entity_type == null || $entity_type == 'data') {
-      $data = $this->Study_tag->getDataIdsFromStudy($study->id);
-    }
-
-    if ($entity_type == null || $entity_type == 'tasks') {
-      $tasks = $this->Study_tag->getTaskIdsFromStudy($study->id);
-    }
-
-    if ($entity_type == null || $entity_type == 'flows') {
-      $flows = $this->Study_tag->getFlowIdsFromStudy($study->id);
-    }
-
-    if ($entity_type == null || $entity_type == 'setups') {
-      $setups = $this->Study_tag->getSetupIdsFromStudy($study->id);
-    }
-
-    if ($entity_type == null || $entity_type == 'runs') {
-      $runs = $this->Study_tag->getRunIdsFromStudy($study->id);
-    }
-
-    $template_values = array(
-      'study' => $study,
-      'tags' => $tags,
-      'data' => $data,
-      'tasks' => $tasks,
-      'flows' => $flows,
-      'setups' => $setups,
-      'runs' => $runs
-    );
-
-    $this->xmlContents('study-get', $this->version, $template_values);
+    die("Please file a bug report if you see this message.");
   }
   
   private function _study_get($study, $entity_type) {
-    $valid_entity_types = array('runs', 'flows', 'setups', 'data', 'tasks', NULL);
-    if (!in_array($entity_type, $valid_entity_types)) {
+    // If $entity_type is set, only the associated identifiers of that entity type are included in the response.
+    // It bears no relation to the `main_entity_type` of the study.
+    // For example, `/study/30/data` would have $entity_type 'data' and so only return associated datasets, not flows etc.
+    //
+    // The $entity_type filter was originally only supported for legacy studies but was added for modern studies too
+    // to avoid breaking previous behavior for people requesting used-to-be legacy studies.
+    // Since we are aiming for unintrusive alterations and the database queries are now fast and we do not know how 
+    // much this feature is used, for now we opted to use an inefficient implementation of fetching all associated data
+    // but only returning what is requested. Since formatting responses of larger studies still takes considerable time,
+    // this can still be quite useful and if nothing else at least preserves input/ouput patterns.
+    
+    // The REST API uses different terms than the database. The map below matches db names (as keys) used in the link tables and
+    // `study.main_entity_type` column to the API names (as values).
+    $entity_name_map = [ 'dataset' => 'data', 'implementation' => 'flows', 'setup' => 'setups', 'task' => 'tasks', 'run' => 'runs' ];
+    if (!(in_array($entity_type, array_values($entity_name_map)) || $entity_type == NULL)) {
       $this->returnError(600, $this->version, $this->openmlGeneralErrorCode, 'Got: ' . $entity_type);
       return;
     }
@@ -801,21 +752,46 @@ class Api_study extends MY_Api_Model {
       $this->returnError(602, $this->version);
       return;
     }
+
+    $get_entity_identifiers_for_study = function($study_id, $entity_type) {
+      $result = $this->db->query("select ${entity_type}_id from {$entity_type}_study where study_id={$study_id}");
+      return array_column($result->result_array(), "${entity_type}_id");
+    };
     
     if ($study->main_entity_type == 'run') {
       $res = $this->Run_study->get_entities($study->id);
     } else if ($study->main_entity_type == 'task') {
       $res = $this->Task_study->get_entities($study->id);
+    } else if (in_array($study->main_entity_type, array_keys($entity_name_map))) {
+      // only dataset, implementation, or setup studies at this point
+      $name = $entity_name_map[$study->main_entity_type];
+      $res[$name] = $get_entity_identifiers_for_study($study->id, $study->main_entity_type);
+    } else if ($study->main_entity_type == 'study') {
+      // a study of studies shows the entities associated with the child studies, this
+      // matches the previous behavior for legacy studies. There is currently no supported
+      // way to create a 'study of studies'.
+      $child_studies = $this->db->query(
+        "select study.id as id, study.main_entity_type as main_entity_type
+        from study
+        join study_study on study_study.child_id=study.id
+        where study_study.parent_id={$study->id}"
+      );
+      foreach ($child_studies->result_object() as $child) {
+        $name = $entity_name_map[$child->main_entity_type];
+        $res[$name] = $get_entity_identifiers_for_study($child->id, $child->main_entity_type);
+      }
     } else {
       $this->returnError(604, $this->version);
       return;
     }
-    
-    $data = isset($res['data']) ? $res['data'] : null;
-    $tasks = isset($res['tasks']) ? $res['tasks'] : null;
-    $flows = isset($res['flows']) ? $res['flows'] : null;
-    $setups = isset($res['setups']) ? $res['setups'] : null;
-    $runs = isset($res['runs']) ? $res['runs'] : null;
+
+    // Handles GET /study/:id and GET /study/:id/:entity_type endpoints.
+    // When GET /study/:id is received, entity_type == NULL, so we return all associated data in the response.
+    $data = ($entity_type == NULL || $entity_type == 'data') && isset($res['data']) ? $res['data'] : null;
+    $tasks = ($entity_type == NULL || $entity_type == 'tasks') && isset($res['tasks']) ? $res['tasks'] : null;
+    $flows = ($entity_type == NULL || $entity_type == 'flows') && isset($res['flows']) ? $res['flows'] : null;
+    $setups = ($entity_type == NULL || $entity_type == 'setups') && isset($res['setups']) ? $res['setups'] : null;
+    $runs = ($entity_type == NULL || $entity_type == 'runs') && isset($res['runs']) ? $res['runs'] : null;
     
     $template_values = array(
       'study' => $study,
