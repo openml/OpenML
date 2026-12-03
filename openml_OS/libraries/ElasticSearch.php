@@ -807,6 +807,9 @@ class ElasticSearch {
         // Setups were never part of indexing even if they used to belong to a study, so for now we don't index 
         // setup collection counts. We probably want to disable them altogether.
         if($d->main_entity_type == 'study'){
+          // Legacy studies could reference more than one entity type. That logic is currently being handled by having child studies 
+          // that each only reference one entity type (e.g. datasets, flows, runs). A legacy study, then, is made up of several 
+          // one-entity child studies. 
           $child_studies = $this->db->query(
             "select study_study.child_id as id, study.main_entity_type as type
              from study_study
