@@ -388,12 +388,6 @@ class Api_study extends MY_Api_Model {
       $this->returnError(1048, $this->version);
       return;
     }
-
-    
-    if ($study->legacy == 'y') {
-      $this->returnError(1042, $this->version);
-      return;
-    }
     
     $entity_ids = $this->input->post('ids');
     if ($entity_ids === false) {
@@ -411,11 +405,11 @@ class Api_study extends MY_Api_Model {
       return;
     }
     
-    $link_entities = array(
-      $study->main_entity_type => explode(',', $entity_ids)
-    );
     
     if ($attach) {
+      $link_entities = array(
+        $study->main_entity_type => explode(',', $entity_ids)
+      );
       $this->db->trans_start();
       $res = $this->_link_entities($study_id, $this->user_id, $link_entities);
       if ($res === false || $this->db->trans_status() === false)
@@ -426,9 +420,10 @@ class Api_study extends MY_Api_Model {
       }
       $this->db->trans_commit();
     } else {
-      $model = ucfirst($study->main_entity_type) . '_study';
-      $id_name = $study->main_entity_type . '_id';
-      $result = $this->{$model}->deleteWhere('study_id = ' . $study_id . ' and ' . $id_name . ' IN (' . $entity_ids . ')');
+      $result = $this->db->query(
+        "delete from {$study->main_entity_type}_study
+         where study_id={$study->id} and {$study->main_entity_type}_id IN ({$entity_ids})"
+      );
       
       if ($result === false) {
         $this->returnError(1046, $this->version);
