@@ -740,7 +740,8 @@ class Api_study extends MY_Api_Model {
     // but only returning what is requested. Since formatting responses of larger studies still takes considerable time,
     // this can still be quite useful and if nothing else at least preserves input/ouput patterns.
     
-    // The REST API uses different terms than the database. The map below matches db names (as keys) to the API names (as values).
+    // The REST API uses different terms than the database. The map below matches db names (as keys) used in the link tables and
+    // `study.main_entity_type` column to the API names (as values).
     $entity_name_map = [ 'dataset' => 'data', 'implementation' => 'flows', 'setup' => 'setups', 'task' => 'tasks', 'run' => 'runs' ];
     if (!(in_array($entity_type, array_values($entity_name_map)) || $entity_type == NULL)) {
       $this->returnError(600, $this->version, $this->openmlGeneralErrorCode, 'Got: ' . $entity_type);
@@ -783,7 +784,9 @@ class Api_study extends MY_Api_Model {
       $this->returnError(604, $this->version);
       return;
     }
-    
+
+    // Handles GET /study/:id and GET /study/:id/:entity_type endpoints.
+    // When GET /study/:id is received, entity_type == NULL, so we return all associated data in the response.
     $data = ($entity_type == NULL || $entity_type == 'data') && isset($res['data']) ? $res['data'] : null;
     $tasks = ($entity_type == NULL || $entity_type == 'tasks') && isset($res['tasks']) ? $res['tasks'] : null;
     $flows = ($entity_type == NULL || $entity_type == 'flows') && isset($res['flows']) ? $res['flows'] : null;
