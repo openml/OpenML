@@ -328,6 +328,7 @@ class ElasticSearch {
 
     public function index($type, $id = false, $altmetrics=True, $verbosity=0) {
         if (!$this->enabled) { return; }
+
         //bootstrap
         $indexParams['index'] = $type;
         if(! $this->client->indices()->getMapping($indexParams))
@@ -747,22 +748,23 @@ class ElasticSearch {
     }
 
     private function index_study($id, $start_id = 0, $altmetrics=True, $verbosity=0) {
-
         $params['index'] = 'study';
         $params['type'] = 'study';
         $studies = $this->db->query('select * from study' . ($id ? ' where id=' . $id : ''));
 
-        if ($id and ! $studies)
-            return 'Error: study ' . $id . ' is unknown';
-        elseif (! $studies)
+        if (! $studies) {
+            if ($id) {
+                return 'Error: study ' . $id . ' is unknown';
+            }
             return 'Nothing to index';
+        }
+
         foreach ($studies as $s) {
             $params['body'][] = array(
                 'index' => array(
                     '_id' => $s->id
                 )
             );
-
             $params['body'][] = $this->build_study($s);
         }
 
@@ -797,48 +799,59 @@ class ElasticSearch {
         $study['tasks_included'] = 0;
         $study['flows_included'] = 0;
         $study['runs_included'] = 0;
-        $data_tagged = NULL;
-        $task_tagged = NULL;
-        $flows_tagged = NULL;
-        $runs_tagged = NULL;
+        $associated_datasets = NULL;
+        $associated_tasks = NULL;
+        $associated_flows = NULL;
+        $associated_runs = NULL;
 
-        if($d->legacy == 'y'){
-          $data_tagged = $this->db->query("select id from dataset_tag where tag='study_" . $d->id . "'");
-          $task_tagged = $this->db->query("select id from task_tag where tag='study_" . $d->id . "'");
-          $flows_tagged = $this->db->query("select id from implementation_tag where tag='study_" . $d->id . "'");
-          $runs_tagged = $this->db->query("select id from run_tag where tag='study_" . $d->id . "'");
+        // Setups were never part of indexing even if they used to belong to a study, so for now we don't index 
+        // setup collection counts. We probably want to disable them altogether.
+        if($d->main_entity_type == 'study'){
+          // Legacy studies could reference more than one entity type. That logic is currently being handled by having child studies 
+          // that each only reference one entity type (e.g. datasets, flows, runs). A legacy study, then, is made up of several 
+          // one-entity child studies. 
+          $child_studies = $this->db->query(
+            "select study_study.child_id as id, study.main_entity_type as type
+             from study_study
+             join study on study_study.child_id=study.id
+             where parent_id=" . $d->id
+          );
+
+          foreach($child_studies as $child) {
+            if ($child->type == 'dataset') {
+              $associated_datasets = $this->db->query("select dataset_id from dataset_study where study_id={$child->id}");
+            } else if ($child->type == 'task') {
+              $associated_tasks = $this->db->query("select task_id from task_study where study_id={$child->id}");
+            } else if ($child->type == 'implementation') {
+              $associated_flows = $this->db->query("select implementation_id from implementation_study where study_id={$child->id}");
+            } else if ($child->type == 'run') {
+              $associated_runs = $this->db->query("select run_id from run_study where study_id={$child->id}");
+            }
+          }
+        } elseif ($d->main_entity_type == 'dataset') {
+          $associated_datasets = $this->db->query("select dataset_id as id from dataset_study where study_id=" . $d->id);
+        } elseif ($d->main_entity_type == 'implementation') {
+          $associated_flows = $this->db->query("select implementation_id as id from implementation_study where study_id=" . $d->id);
         } elseif ($d->main_entity_type == 'task') {
-          $task_tagged = $this->db->query("select task_id as id from task_study where study_id=" . $d->id);
-          $data_tagged = $this->db->query("select value as id from task_inputs where input='source_data' and task_id in (select task_id from task_study where study_id=" . $d->id . ")");
+          $associated_tasks = $this->db->query("select task_id as id from task_study where study_id=" . $d->id);
+          $associated_datasets = $this->db->query("select value as id from task_inputs where input='source_data' and task_id in (select task_id from task_study where study_id=" . $d->id . ")");
         } elseif ($d->main_entity_type == 'run') {
-          $runs_tagged = $this->db->query("select run_id as id from run_study where study_id=" . $d->id);
-          $flows_tagged = $this->db->query("select distinct implementation_id as id from algorithm_setup where sid in (select setup from run where rid in (select run_id from run_study where study_id=" . $d->id . "))");
-          $task_tagged = $this->db->query("select distinct task_id as id from run where rid in (select run_id from run_study where study_id=" . $d->id . ")");
-          $data_tagged = $this->db->query("select distinct value as id from task_inputs where input='source_data' and task_id in (select task_id from run where rid in (select run_id from run_study where study_id=" . $d->id . "))");
+          $associated_runs = $this->db->query("select run_id as id from run_study where study_id=" . $d->id);
+          $associated_flows = $this->db->query("select distinct implementation_id as id from algorithm_setup where sid in (select setup from run where rid in (select run_id from run_study where study_id=" . $d->id . "))");
+          $associated_tasks = $this->db->query("select distinct task_id as id from run where rid in (select run_id from run_study where study_id=" . $d->id . ")");
+          $associated_datasets = $this->db->query("select distinct value as id from task_inputs where input='source_data' and task_id in (select task_id from run where rid in (select run_id from run_study where study_id=" . $d->id . "))");
         }
-        if ($data_tagged){
-          $study['datasets_included'] = count($data_tagged);
-          foreach ($data_tagged as $t){
-              $this->index_data($t->id);
-            }
+        if ($associated_datasets){
+          $study['datasets_included'] = count($associated_datasets);
         }
-        if ($task_tagged){
-          $study['tasks_included'] = count($task_tagged);
-          foreach ($task_tagged as $t){
-              $this->index_task($t->id);
-            }
+        if ($associated_tasks){
+          $study['tasks_included'] = count($associated_tasks);
         }
-        if ($flows_tagged){
-          $study['flows_included'] = count($flows_tagged);
-          foreach ($flows_tagged as $t){
-              $this->index_flow($t->id);
-            }
+        if ($associated_flows){
+          $study['flows_included'] = count($associated_flows);
         }
-        if ($runs_tagged){
-          $study['runs_included'] = count($runs_tagged);
-          foreach ($runs_tagged as $t){
-              $this->index_run($t->id);
-            }
+        if ($associated_runs){
+          $study['runs_included'] = count($associated_runs);
         }
         return $study;
     }
