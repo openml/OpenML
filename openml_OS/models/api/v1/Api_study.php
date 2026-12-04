@@ -520,7 +520,7 @@ class Api_study extends MY_Api_Model {
 
     // 2026-12: Legacy studies were converted to study-of-studies, where each 'child' study
     // is of a singular entity type. There is no way to currently create a study of studies, 
-    // so all study-of-studies are (previous) legacy studies. If a user tries to create its
+    // so all study-of-studies are (previous) legacy studies. If a user tries to delete its
     // "legacy" study, this means its 'child' studies should also be deleted because that 
     // is likely what the user intended.
     if ($study->main_entity_type == 'study') {
