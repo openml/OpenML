@@ -409,7 +409,7 @@ class Api_study extends MY_Api_Model {
     if ($attach) {
       $identifiers_to_link = explode(',', $entity_ids);
       $res = $this->_link_entities($study_id, $study->main_entity_type, $this->user_id, $identifiers_to_link);
-      if ($res === false || $this->db->trans_status() === false)
+      if ($res === false)
       {
         $this->returnError(1045, $this->version);
         return;
