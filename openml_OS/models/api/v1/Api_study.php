@@ -429,11 +429,16 @@ class Api_study extends MY_Api_Model {
       }
     }
     
-    $associated_entities_count = $this->db->query(
+    $count_query_result = $this->db->query(
       "select count({$study->main_entity_type}_id) as entity_count
        from {$study->main_entity_type}_study
        where study_id={$study->id};"
-    )->result_array()[0]['entity_count'];
+    );
+    if ($count_query_result === false) {
+      $associated_entities_count = "unknown";
+    } else {
+      $associated_entities_count = $count_query_result->result_array()[0]['entity_count'];
+    }
     
     $template_vars = array(
       'id' => $study->id,
