@@ -497,7 +497,6 @@ class Api_study extends MY_Api_Model {
    *)
    */
   private function study_delete($study_id) {
-
     $study = $this->Study->getById($study_id);
     if ($study == false) {
       $this->returnError(592, $this->version);
@@ -513,9 +512,62 @@ class Api_study extends MY_Api_Model {
       $this->returnError(595, $this->version);
       return;
     }
+
+    // 2026-12: Legacy studies were converted to study-of-studies, where each 'child' study
+    // is of a singular entity type. There is no way to currently create a study of studies, 
+    // so all study-of-studies are (previous) legacy studies. If a user tries to delete its
+    // "legacy" study, this means its 'child' studies should also be deleted because that 
+    // is likely what the user intended.
+    if ($study->main_entity_type == 'study') {
+      $children = $this->db->query("select child_id from study_study where parent_id={$study_id}");
+
+      // Sanity check: The creation of 'study of studies' is currently not possible and so the
+      // child studies should always have the same owner as the parent study, since this was set
+      // this way by the legacy study migration script.
+      $owned_children = $this->db->query(
+        "select child_id
+        from study_study
+        join study as child_study on child_study.id=child_id
+        join study as parent_study on parent_study.id=parent_id
+        where parent_id={$study_id} and child_study.creator = parent_study.creator"
+      );
+      if ($owned_children->num_rows() != $children->num_rows()) {
+        $this->returnError(593, $this->version, 403, "Deleting this study is not possible because you do not own all associated studies. Please contact the developers.");
+        return;
+      }
+
+      $this->db->trans_start();
+      $deleted_child_studies = $this->db->query(
+        "delete study, study_study
+         from study
+         join study_study on study_study.child_id=study.id
+         where study_study.parent_id={$study_id};"
+      );
+      $result = $this->Study->delete($study_id);
+
+      if ($result == false || $deleted_child_studies == false) {
+        $this->db->trans_rollback();
+        $this->returnError(593, $this->version);
+        return;
+      }
+      $this->db->trans_commit();
+
+      $studies_to_remove = array_merge(array_column($children->result_object(), 'child_id'), array($study_id));
+      foreach ($studies_to_remove as $identifier) {
+        try {
+          $this->elasticsearch->delete('study', $identifier);
+        } catch (Exception $e) {
+          $additionalMsg = get_class() . '.' . __FUNCTION__ . ':' . $e->getMessage();
+          $this->returnError(105, $this->version, $this->openmlGeneralErrorCode, $additionalMsg);
+          return;
+        }
+      }
+      # we only return the parent id to match previous behavior.
+      $this->xmlContents('study-delete', $this->version, array('study' => $study));
+      return;
+    }
+
     
-    $this->Run_study->deleteWhere('study_id = ' . $study->id);
-    $this->Task_study->deleteWhere('study_id = ' . $study->id);
     $result = $this->Study->delete($study_id);
     if ($result == false) {
       $this->returnError(593, $this->version);
