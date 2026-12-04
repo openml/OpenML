@@ -408,15 +408,12 @@ class Api_study extends MY_Api_Model {
     
     if ($attach) {
       $identifiers_to_link = explode(',', $entity_ids);
-      $this->db->trans_start();
       $res = $this->_link_entities($study_id, $study->main_entity_type, $this->user_id, $identifiers_to_link);
       if ($res === false || $this->db->trans_status() === false)
       {
-        $this->db->trans_rollback();
         $this->returnError(1045, $this->version);
         return;
       }
-      $this->db->trans_commit();
     } else {
       $result = $this->db->query(
         "delete from {$study->main_entity_type}_study
@@ -817,18 +814,19 @@ class Api_study extends MY_Api_Model {
   }
   
   private function _link_entities($study_id, $main_entity_type, $uploader_id, $identifiers_to_link) {
-    foreach ($identifiers_to_link as $id) {
-      $result = $this->db->query(
-        "
-        insert into {$main_entity_type}_study (study_id, {$main_entity_type}_id, uploader)
-        values ({$study_id}, {$id}, {$uploader_id});
-        "
-      );
-      if (!$result) {
-        return false;
-      }
-    }
-    return true;
+    $insert_values = array_map(
+      fn($identifier) => "({$study_id}, {$identifier}, {$uploader_id})",
+      $identifiers_to_link,
+    );
+    $insert_string = implode(',', $insert_values);
+
+    $result = $this->db->query(
+      "
+      insert into {$main_entity_type}_study (study_id, {$main_entity_type}_id, uploader)
+      values {$insert_string};
+      "
+    );
+    return $result !== false;
   }
 }
 
