@@ -144,6 +144,7 @@ class Api_study extends MY_Api_Model {
       $this->returnError(1034, $this->version, 'Illegal entity_type(s): ' . implode(', ', $errors));
       return;
     }
+    $identifiers_to_link = $link_entities[$study['main_entity_type']];
     
     if (isset($study['benchmark_suite'])) {
       if ($study['main_entity_type'] != 'run') {
@@ -191,8 +192,7 @@ class Api_study extends MY_Api_Model {
       $this->returnError(1039, $this->version, $this->openmlGeneralErrorCode, 'Problem creating study record. Please check whether the alias is unique. ');
       return;
     }
-    
-    $res = $this->_link_entities($study_id, $this->user_id, $link_entities);
+    $res = $this->_link_entities($study_id, $study['main_entity_type'], $this->user_id, $identifiers_to_link);
     
     if ($res === false || $this->db->trans_status() === false)
     {
@@ -388,12 +388,6 @@ class Api_study extends MY_Api_Model {
       $this->returnError(1048, $this->version);
       return;
     }
-
-    
-    if ($study->legacy == 'y') {
-      $this->returnError(1042, $this->version);
-      return;
-    }
     
     $entity_ids = $this->input->post('ids');
     if ($entity_ids === false) {
@@ -411,24 +405,20 @@ class Api_study extends MY_Api_Model {
       return;
     }
     
-    $link_entities = array(
-      $study->main_entity_type => explode(',', $entity_ids)
-    );
     
     if ($attach) {
-      $this->db->trans_start();
-      $res = $this->_link_entities($study_id, $this->user_id, $link_entities);
-      if ($res === false || $this->db->trans_status() === false)
+      $identifiers_to_link = explode(',', $entity_ids);
+      $res = $this->_link_entities($study_id, $study->main_entity_type, $this->user_id, $identifiers_to_link);
+      if ($res === false)
       {
-        $this->db->trans_rollback();
         $this->returnError(1045, $this->version);
         return;
       }
-      $this->db->trans_commit();
     } else {
-      $model = ucfirst($study->main_entity_type) . '_study';
-      $id_name = $study->main_entity_type . '_id';
-      $result = $this->{$model}->deleteWhere('study_id = ' . $study_id . ' and ' . $id_name . ' IN (' . $entity_ids . ')');
+      $result = $this->db->query(
+        "delete from {$study->main_entity_type}_study
+         where study_id={$study->id} and {$study->main_entity_type}_id IN ({$entity_ids})"
+      );
       
       if ($result === false) {
         $this->returnError(1046, $this->version);
@@ -436,17 +426,22 @@ class Api_study extends MY_Api_Model {
       }
     }
     
-    if ($study->main_entity_type == 'run') {
-      $res = $this->Run_study->get_entities($study->id)['runs'];
-    } else if ($study->main_entity_type == 'task') {
-      $res = $this->Task_study->get_entities($study->id)['tasks'];
+    $count_query_result = $this->db->query(
+      "select count({$study->main_entity_type}_id) as entity_count
+       from {$study->main_entity_type}_study
+       where study_id={$study->id};"
+    );
+    if ($count_query_result === false) {
+      $associated_entities_count = "unknown";
+    } else {
+      $associated_entities_count = $count_query_result->result_array()[0]['entity_count'];
     }
     
     $template_vars = array(
       'id' => $study->id,
       'main_entity_type' => $study->main_entity_type,
       'function_type' => $attach ? 'attach' : 'detach',
-      'count' => count($res),
+      'count' => $associated_entities_count,
     );
     
     $this->xmlContents('study-attach-detach', $this->version, $template_vars);
@@ -818,31 +813,20 @@ class Api_study extends MY_Api_Model {
     return $linked_entities;
   }
   
-  private function _link_entities($study_id, $uploader_id, $link_entities) {
-    // study_id is int, link_entities is array mapping from entity type to
-    // array of integer ids
-    $study = $this->Study->getById($study_id);
-    if ($study == false) {
-      return false;
-    }
-    $model = ucfirst($study->main_entity_type) . '_study';
-    $id_name = $study->main_entity_type . '_id';
-    
-    if(array_key_exists($study->main_entity_type, $link_entities)){ 
-     foreach ($link_entities[$study->main_entity_type] as $id) {
-      $data = array(
-        'study_id' => $study_id,
-        $id_name => $id,
-        'uploader' => $uploader_id,
-        'date' => now(),
-      );
-      $result = $this->{$model}->insert($data);
-      if (!$result) {
-        return false;
-      }
-     }
-    }
-    return true;
+  private function _link_entities($study_id, $main_entity_type, $uploader_id, $identifiers_to_link) {
+    $insert_values = array_map(
+      fn($identifier) => "({$study_id}, {$identifier}, {$uploader_id})",
+      $identifiers_to_link,
+    );
+    $insert_string = implode(',', $insert_values);
+
+    $result = $this->db->query(
+      "
+      insert into {$main_entity_type}_study (study_id, {$main_entity_type}_id, uploader)
+      values {$insert_string};
+      "
+    );
+    return $result !== false;
   }
 }
 
