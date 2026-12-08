@@ -672,8 +672,8 @@ class Api_study extends MY_Api_Model {
       $whereClause .= ' AND creator = ' . $uploader;
     }
     if ($main_entity_type) {
-      // 2026-12: Legacy runs were converted in the database to reflect the entity type they really reference,
-      // or in some cases are even 'broken up' in to multiple smaller studies each referencing one entity type.
+      // 2026-12: Legacy runs were converted in the database to reflect the entity type they really reference.
+      // Previously they would always be stored with `main_entity_type='run'`.
       // We do not want to surface this change to the API consumers yet, since it breaks e.g., 
       // openml-python 0.15.1 (most recent release at time of the migration). So in case that a "run" entity
       // is requested we currently will also return all legacy studies regardless of their true entity type.
@@ -849,8 +849,8 @@ class Api_study extends MY_Api_Model {
     $setups = ($entity_type == NULL || $entity_type == 'setups') && isset($res['setups']) ? $res['setups'] : null;
     $runs = ($entity_type == NULL || $entity_type == 'runs') && isset($res['runs']) ? $res['runs'] : null;
     
-    // 2026-12: Legacy runs were converted in the database to reflect the entity type they really reference,
-    // or in some cases are even 'broken up' in to multiple smaller studies each referencing one entity type.
+    // 2026-12: Legacy runs were converted in the database to reflect the entity type they really reference.
+    // Previously they would always be stored with `main_entity_type='run'`.
     // We do not want to surface this change to the API consumers yet, since it breaks e.g., 
     // openml-python 0.15.1 (most recent release at time of the migration).
     if ($study->legacy == 'y') {
