@@ -1336,7 +1336,7 @@ class ElasticSearch {
         if ($verbosity) {
           echo "Processing run ";
         }
-        while ($rid < $runmax) {
+        while ($rid <= $runmax) {
           if ($verbosity) {
             echo str_pad($rid, 9, ' ', STR_PAD_RIGHT);
           }
