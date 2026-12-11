@@ -1180,7 +1180,7 @@ class ElasticSearch {
                     $rp = $f->repeat;
                     $curr_fold = array();
                 }
-                if ($f->value)
+                if ($f->value !== null)
                     $curr_fold[] = round($f->value, 4);
             }
             $folds[] = $curr_fold;
@@ -1194,10 +1194,10 @@ class ElasticSearch {
                 $neweval = array(
                     'evaluation_measure' => $r->function
                 );
-                if ($r->value) {
+                if ($r->value !== null) {
                     $neweval['value'] = (is_numeric($r->value) ? round($r->value, 4) : $r->value);
                 }
-                if ($r->stdev) {
+                if ($r->stdev !== null) {
                     $neweval['stdev'] = round($r->stdev, 4);
                 }
                 if ($r->array_data) {
