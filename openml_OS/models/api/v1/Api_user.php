@@ -124,6 +124,11 @@ class Api_user extends MY_Api_Model {
       }
     }
     $user_id = element('user_id', $query_string);
+    if (!is_cs_natural_numbers((string) $user_id)) {
+      $this->returnError(371, $this->version, $this->openmlGeneralErrorCode, 'Filters with illegal
+      values: user_id');
+      return;
+    }
     $users = $this->Author->getWhere('`id` IN (' . $user_id . ')');
     $this->xmlContents('user-name', $this->version, array('users' => $users));
   }
