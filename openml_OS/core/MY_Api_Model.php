@@ -167,7 +167,11 @@ class MY_Api_Model extends CI_Model {
       $filter_name = $legal_filters[$i];
       $value = element($filter_name, $filter_value, null);
 
-      if (in_array($filter_name, $allowed_string_values)) {
+      if (strpos($filter_name, 'number_') === 0) {
+        if ($value !== null && !preg_match('/^\d+(\.\d+)?(\.\.\d+(\.\d+)?)?$/D', $value)) {
+        $illegal_fields[] = $filter_name;
+        }
+      } elseif (in_array($filter_name, $allowed_string_values)) {
         if(!is_safe($value)) {
           $illegal_fields[] = $filter_name;
         }
