@@ -169,7 +169,7 @@ class Api_splits extends CI_Controller {
     $command = 'java -jar ' . $this->evaluation . ' -f "' . $function . '" -id ' . $task_id . ' ' . $this->eval_engine_config;
     
     if (array_key_exists('custom_testset', $values)) {
-      $command .= '-test "' . $values['custom_testset'] . '" ';
+      $command .= '-test ' . escapeshellarg($values['custom_testset']) . ' ';
     }
     
     $command .= ' -o ' . $filepath;
