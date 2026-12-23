@@ -23,8 +23,8 @@ class Data extends CI_Controller {
     
     // authentication
     $getPostHash = @$this->input->get_post('api_key');
-    $this->provided_hash = $getPostHash != false;
-    $this->provided_valid_hash = $this->Author->getWhere('session_hash = "' . $getPostHash . '"'); // TODO: and add date?
+    $this->provided_hash = is_string($getPostHash) && $getPostHash !== '';
+    $this->provided_valid_hash = $this->provided_hash ? $this->Author->getWhere(array('session_hash' => $getPostHash)) : false;
     $this->authenticated = $this->provided_valid_hash || $this->ion_auth->logged_in();
     $this->user_id = false;
     if($this->provided_valid_hash) {
