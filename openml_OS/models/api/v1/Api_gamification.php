@@ -19,8 +19,21 @@ class Api_gamification extends MY_Api_Model {
 
         if(count($segments)>=3){
             $score = $segments[0];
+            if (!in_array($score, array('impact', 'reach', 'activity'))){
+              $this->returnError(100, $this->version, 450, implode("/",$segments));
+              return;
+            }
+
             $type = $segments[1];
-            $id = $segments[2];
+            if (!in_array($type, array('u', 'd','t','f','r'))) {
+              $this->returnError(903, $this->version);
+              return;
+            }
+
+            $id = (int)$segments[2];
+
+            // potentially provided segments 3-5 relate to dates, they all must be valid input to
+            // mktime and are not used directly in the query.
             
             
             if($type=='u' && $id!=$user_id){
@@ -29,6 +42,7 @@ class Api_gamification extends MY_Api_Model {
                     return;
                 }
             }
+
             if(count($segments)==3){
                 $meth = 'get_progress_'.$score.'_whole';
                 $this->$meth($type,$id,"2013-1-1");
