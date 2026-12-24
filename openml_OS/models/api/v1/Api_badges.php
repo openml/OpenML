@@ -62,14 +62,23 @@ class Api_badges extends Api_gamification {
     
     function bootstrap($format, $segments, $request_type, $user_id){
         $this->outputFormat = $format;
+        // segments[0] is one of three values below.
+        $user_id = (int)$segments[1];
+        $badge_id = count($segments) > 2 ? (int)$segments[2] : 0;
+
+        if ($badge_id < 0 || $badge_id > (count($this->badges)-1)) {
+            $this->returnError(100, $this->version, 450, implode("/",$segments));
+            return;
+        }
+
         if($segments[0]=='check'){
-            $this->testAward($segments[1],$segments[2]);
+            $this->testAward($user_id,$badge_id);
             return;
         }else if($segments[0]=='get'){
-            $this->getBadge($segments[1],$segments[2]);
+            $this->getBadge($user_id,$badge_id);
             return;
         }else if($segments[0]=='list'){
-            $this->getBadges($segments[1]);
+            $this->getBadges($user_id);
             return;
         }
         
