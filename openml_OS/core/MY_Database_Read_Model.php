@@ -26,9 +26,9 @@ class MY_Database_Read_Model extends MY_Model {
     return ($data->num_rows() > 0) ? $data->result() : false;
   }
   
-  function query($sql) {
+  function query($sql, $binds=array()) {
     $this->Log->sql($sql);
-    $data = $this->db->query($sql);
+    $data = $this->db->query($sql, $binds);
     if ($data === true || $data === false) { return $data; } 
     // although the expression above doesn't seem to make sense, 
     // it actually does. Since we used the === operator, we have 

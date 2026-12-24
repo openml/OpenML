@@ -11,8 +11,8 @@ class Author extends MY_Community_Model {
     }
     
     function getGamificationSettings($u_id){
-      $query = $this->db->select("gamification_visibility")->from($this->table)->where(array("id"=>$u_id));
-      return $query->get()->result();
+        $sql = "SELECT gamification_visibility FROM ".$this->table." where id= ?";
+        return $this->query($sql, array($u_id));
     }
 }
 ?>
