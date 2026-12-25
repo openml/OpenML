@@ -227,6 +227,7 @@ class Api_study extends MY_Api_Model {
       return;
     }
     
+    $study_id = (int)$study_id;
     $study = $this->Study->getById($study_id);
     if ($study == false) {
       $this->returnError(1052, $this->version);
