@@ -49,6 +49,14 @@ class Api_votes extends MY_Api_Model {
 
         $this->returnError(100, $this->version, 450, implode($segments));
     }
+    
+    private function is_valid_knowledge_type($knowledge_type) {
+      if in_array($knowledge_type, array('d','t','f','r')) {
+        return true;
+      }
+      $this->returnError(711, $this->version);
+      return false;
+    }
 
     private function up_list() {
         $likes_res = $this->Like->get();
@@ -73,6 +81,7 @@ class Api_votes extends MY_Api_Model {
     }
 
     private function up_of_user($user_id) {
+        $user_id = (int)$user_id;
         $likes_res = $this->Like->getLikesByUser($user_id);
         if (is_array($likes_res) == false) {
             //$this->returnError(702, $this->version);
@@ -83,6 +92,7 @@ class Api_votes extends MY_Api_Model {
     }
 
     private function down_of_user($user_id) {
+        $user_id = (int)$user_id;
         $dvotes_res = $this->Downvote->getDownvotesByUser($user_id);
         if (is_array($dvotes_res) == false) {
             //$this->returnError(702, $this->version);
@@ -93,6 +103,10 @@ class Api_votes extends MY_Api_Model {
     }
     
     private function up_of_piece($knowledge_type, $knowledge_id){
+        if (!$this->is_valid_knowledge_type($knowledge_type)) {
+          return;
+        }
+        $knowledge_id = (int)$knowledge_id;
         $likes_res = $this->Like->getLikesByKnowledgePiece($knowledge_type, $knowledge_id);
         if (is_array($likes_res) == false) {
             //$this->returnError(702, $this->version);
@@ -103,6 +117,10 @@ class Api_votes extends MY_Api_Model {
     }
     
     private function down_of_piece($knowledge_type, $knowledge_id){
+        if (!$this->is_valid_knowledge_type($knowledge_type)) {
+          return;
+        }
+        $knowledge_id = (int)$knowledge_id;
         $dvotes_res = $this->Downvote->getDownvotesByKnowledgePiece($knowledge_type, $knowledge_id);
         if (is_array($dvotes_res) == false) { //fix dit
             //$this->returnError(702, $this->version);
@@ -113,6 +131,15 @@ class Api_votes extends MY_Api_Model {
     }
 
     private function up_check($user_id, $knowledge_type, $knowledge_id) {
+        if (!$this->is_valid_knowledge_type($knowledge_type)) {
+          return;
+        }
+        if ($knowledge_id != 'any') {
+          $knowledge_id = (int)$knowledge_id;
+        }
+        if ($user_id != 'any') {
+          $user_id = (int)$user_id;
+        }
         $b = new stdClass();
         $b->key = "Exists";
         if ($user_id == 'any' && $knowledge_id == 'any') {
@@ -133,6 +160,11 @@ class Api_votes extends MY_Api_Model {
     }
     
     private function down_check($user_id, $knowledge_type, $knowledge_id) {
+        if (!$this->is_valid_knowledge_type($knowledge_type)) {
+          return;
+        }
+        $knowledge_id = (int)$knowledge_id;
+        $user_id = (int)$user_id;
         $b = new stdClass();
         $b->key = "Reason id";
         $dvotes_res = $this->Downvote->getByIds($user_id, $knowledge_type, $knowledge_id);
@@ -145,6 +177,7 @@ class Api_votes extends MY_Api_Model {
     }
 
     private function up_delete($knowledge_type, $knowledge_id) {
+        $knowledge_id = (int)$knowledge_id;
         $knowledge_name = $knowledge_type === 'd' ? "data" : ($knowledge_type === 'f' ? "flow" : ($knowledge_type === 't' ? "task" : ($knowledge_type === 'r' ? "run" : "")));
         if ($knowledge_name === "") {
             $this->returnError(711, $this->version);
@@ -182,6 +215,7 @@ class Api_votes extends MY_Api_Model {
     }
 
     private function up_do($knowledge_type, $knowledge_id) {
+        $knowledge_id = (int) $knowledge_id;
         $knowledge_name = $knowledge_type === 'd' ? "data" : ($knowledge_type === 'f' ? "flow" : ($knowledge_type === 't' ? "task" : ($knowledge_type === 'r' ? "run" : "")));
         if($this->KnowledgePiece->getUploader($knowledge_type, $knowledge_id) == $this->user_id){
             $this->returnError(722, $this->version);
@@ -214,6 +248,7 @@ class Api_votes extends MY_Api_Model {
     }
     
     private function down_delete($knowledge_type, $knowledge_id) {
+        $knowledge_id = (int)$knowledge_id;
         $knowledge_name = $knowledge_type === 'd' ? "data" : ($knowledge_type === 'f' ? "flow" : ($knowledge_type === 't' ? "task" : ($knowledge_type === 'r' ? "run" : "")));
         if ($knowledge_name === "") {
             $this->returnError(711, $this->version);
@@ -259,6 +294,7 @@ class Api_votes extends MY_Api_Model {
     }
 
     private function down_do($knowledge_type, $knowledge_id, $reason) {
+        $knowledge_id = (int)$knowledge_id;
         $knowledge_name = $knowledge_type === 'd' ? "data" : ($knowledge_type === 'f' ? "flow" : ($knowledge_type === 't' ? "task" : ($knowledge_type === 'r' ? "run" : "")));
         if($this->KnowledgePiece->getUploader($knowledge_type, $knowledge_id) == $this->user_id){
             $this->returnError(722, $this->version);
