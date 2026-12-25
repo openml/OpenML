@@ -144,8 +144,11 @@ class Api_study extends MY_Api_Model {
       $this->returnError(1034, $this->version, 'Illegal entity_type(s): ' . implode(', ', $errors));
       return;
     }
-    $identifiers_to_link = $link_entities[$study['main_entity_type']];
-    
+    $identifiers_to_link_xml = $link_entities[$study['main_entity_type']];
+    $identifiers_to_link = array();
+    foreach($identifiers_to_link_xml as $id){
+      $identifiers_to_link[] = $id;
+    }
     if (isset($study['benchmark_suite'])) {
       if ($study['main_entity_type'] != 'run') {
         $this->returnError(1035, $this->version);
