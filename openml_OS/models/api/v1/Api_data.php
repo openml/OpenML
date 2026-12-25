@@ -196,9 +196,13 @@ class Api_data extends MY_Api_Model {
       $this->returnError(1106, $this->version);
       return false;
     }
+
+    $data_id = (int)$data_id;
+    $feature_idx = (int)$feature_idx;
     
     if ($do_add) {
-      $descriptions = $this->Data_feature_description->getColumnWhere('value', '`did` = "' . $data_id . '" AND `index` = "'. $feature_idx . '" AND `description_type` = "' . $description_type . '"');
+      $where = array("did"=>$data_id, "index"=>$feature_idx, "description_type"=>$description_type);
+      $descriptions = $this->Data_feature_description->getColumnWhere('value', $where);
       if($descriptions != false && in_array($description, $descriptions)) {
         $this->returnError(1101, $this->version, 450, 'id=' . $data_id . '; description=' . $description);
         return false;
@@ -570,6 +574,8 @@ class Api_data extends MY_Api_Model {
       $this->returnError( 1070, $this->version );
       return;
     }
+    $data_id = (int)$data_id;
+    
     // If dataset does not exist
     $dataset = $this->Dataset->getById( $data_id );
     if( $dataset == false ) {
@@ -607,8 +613,6 @@ class Api_data extends MY_Api_Model {
   }
 
   private function data_edit() {
-    // get data id
-    $data_id = $this->input->post('data_id');
     // get edit parameters as xml
     $xsdFile = xsd('openml.data.edit', $this->controller, $this->version);
 
@@ -647,11 +651,16 @@ class Api_data extends MY_Api_Model {
       $update_fields[$name] = $input . '';
     }
 
+    // get data id
+    $data_id = $this->input->post('data_id');
+
     // If data id is not given
     if( $data_id == false ) {
       $this->returnError( 1062, $this->version );
       return;
     }
+
+    $data_id = (int)$data_id;
 
     // If dataset does not exist
     $dataset = $this->Dataset->getById( $data_id );
@@ -722,7 +731,9 @@ class Api_data extends MY_Api_Model {
 
   private function data_description_list($data_id) {
   // Get descriptions for given id
-    $description_records = $this->Dataset_description->getWhere('did =' . $data_id, 'version DESC');
+    $data_id = (int)$data_id;
+    $where = array("did"=>$data_id);
+    $description_records = $this->Dataset_description->getWhere($where, 'version DESC');
     if( is_array( $description_records ) == false || count( $description_records ) == 0 ) {
       $this->returnError( 1090, $this->version );
       return;
@@ -790,6 +801,7 @@ class Api_data extends MY_Api_Model {
       $this->returnError( 110, $this->version );
       return;
     }
+    $data_id = (int)$data_id;
 
     $dataset = $this->Dataset->getById( $data_id );
     if( $dataset === false ) {
@@ -840,7 +852,8 @@ class Api_data extends MY_Api_Model {
     }
 
     $dataset->status = $this->config->item('default_dataset_status');
-    $data_status = $this->Dataset_status->getWhereSingle('did =' . $data_id, 'status_date DESC');
+    $where = array("did"=>$data_id);
+    $data_status = $this->Dataset_status->getWhereSingle($where, 'status_date DESC');
     if ($data_status != false) {
       $dataset->status = $data_status->status;
     }
@@ -858,6 +871,7 @@ class Api_data extends MY_Api_Model {
   }
 
   private function data_reset($data_id) {
+    $data_id = (int)$data_id;
     $dataset = $this->Dataset->getById($data_id);
     if ($dataset == false) {
       $this->returnError(1021, $this->version);
@@ -942,6 +956,7 @@ class Api_data extends MY_Api_Model {
       $this->returnError(1080, $this->version);
       return false;
     }
+    $id = (int)$id;
     # If dataset does not exist
     $dataset = $this->Dataset->getById($id);
     if($dataset == false) {
@@ -991,6 +1006,7 @@ class Api_data extends MY_Api_Model {
       $this->returnError(1080, $this->version);
       return false;
     }
+    $id = (int)$id;
     # If dataset does not exist
     $dataset = $this->Dataset->getById($id);
     if($dataset == false) {
@@ -1002,7 +1018,8 @@ class Api_data extends MY_Api_Model {
       $this->returnError(1082, $this->version);
       return;
     }
-    $topic_record = $this->Dataset_topic->getWhereSingle('id = ' . $id . ' AND topic = "' . $topic . '"');
+    $where = array("id"=>$id, "topic"=>$topic);
+    $topic_record = $this->Dataset_topic->getWhereSingle($where);
     if ($topic_record == false) {
       $this->returnError(1085, $this->version);
       return false;
@@ -1021,6 +1038,7 @@ class Api_data extends MY_Api_Model {
     
     
   private function data_delete($data_id) {
+    $data_id = (int)$data_id;
 
     $dataset = $this->Dataset->getById( $data_id );
     if( $dataset == false ) {
@@ -1373,6 +1391,7 @@ class Api_data extends MY_Api_Model {
       return;
     }
 
+    $data_id = (int)$data_id;
     $dataset = $this->Dataset->getById($data_id);
     if ($dataset == false) {
       $this->returnError(692, $this->version);
@@ -1389,7 +1408,8 @@ class Api_data extends MY_Api_Model {
       return;
     }
 
-    $status_record = $this->Dataset_status->getWhereSingle('did = ' . $data_id, 'status DESC');
+    $where = array("did"=>$data_id);
+    $status_record = $this->Dataset_status->getWhereSingle($where, 'status DESC');
     $in_preparation = $this->config->item('default_dataset_status');
     if ($status_record == false) {
       $old_status = $in_preparation;
@@ -1414,7 +1434,7 @@ class Api_data extends MY_Api_Model {
       $this->Dataset_status->delete(array($data_id, 'deactivated'));
 
       // see if the dataset is still active
-      $status_record = $this->Dataset_status->getWhereSingle('did = ' . $data_id, 'status DESC');
+      $status_record = $this->Dataset_status->getWhereSingle($where, 'status DESC');
 
       $result = true;
       if (!$status_record || $status_record->status != 'active') {
@@ -1510,6 +1530,7 @@ class Api_data extends MY_Api_Model {
    *)
    */
   private function data_features($data_id) {
+    $data_id = (int)$data_id;
     $dataset = $this->Dataset->getById($data_id);
     if ($dataset === false) {
       $this->returnError(271, $this->version);
@@ -1960,6 +1981,8 @@ class Api_data extends MY_Api_Model {
       $this->returnError( 360, $this->version );
       return;
     }
+    $data_id = (int)$data_id;
+    $evaluation_engine_id = (int)$evaluation_engine_id;
     $dataset = $this->Dataset->getById( $data_id );
     if( $dataset === false ) {
       $this->returnError( 361, $this->version );
@@ -1978,25 +2001,8 @@ class Api_data extends MY_Api_Model {
       return;
     }
 
-    $interval_start = false; // $this->input->get( 'interval_start' );
-    $interval_end   = false; // $this->input->get( 'interval_end' );
-    $interval_size  = false; // $this->input->get( 'interval_size' );
-
-    if($interval_start !== false || $interval_end !== false || $interval_size !== false) {
-      $interval_constraints = '';
-      if( $interval_start !== false && is_numeric( $interval_start ) ) {
-        $interval_constraints .= ' AND `interval_start` >= ' . $interval_start;
-      }
-      if( $interval_end !== false && is_numeric( $interval_end ) ) {
-        $interval_constraints .= ' AND `interval_end` <= ' . $interval_end;
-      }
-      if( $interval_size !== false && is_numeric( $interval_size ) ) {
-        $interval_constraints .= ' AND `interval_end` - `interval_start` = ' . $interval_size;
-      }
-      $dataset->qualities = $this->Data_quality_interval->getWhere( 'data = "' . $dataset->did . '" ' . $interval_constraints . ' AND evaluation_engine_id = ' . evaluation_engine_id );
-    } else {
-      $dataset->qualities = $this->Data_quality->getWhere('data = "' . $dataset->did . '" AND evaluation_engine_id = ' . $evaluation_engine_id);
-    }
+    $where = array("data"=>$dataset->did, "evaluation_engine_id"=>$evaluation_engine_id);
+    $dataset->qualities = $this->Data_quality->getWhere($where);
 
     if($data_processed->error && $dataset->qualities === false) {
       $this->returnError(364, $this->version, $this->openmlGeneralErrorCode, $data_processed->error);
@@ -2020,10 +2026,12 @@ class Api_data extends MY_Api_Model {
   }
 
   private function feature_qualities($data_id, $evaluation_engine_id) {
+    $evaluation_engine_id = (int)$evaluation_engine_id;
     if( $data_id == false ) {
       $this->returnError( 631, $this->version );
       return;
     }
+    $data_id = (int)$data_id;
     $dataset = $this->Dataset->getById( $data_id );
     if( $dataset === false ) {
       $this->returnError( 632, $this->version );
@@ -2048,7 +2056,8 @@ class Api_data extends MY_Api_Model {
       return;
     }
 
-    $dataset->feature_qualities = $this->Feature_quality->getWhere('data = "' . $dataset->did . '" AND evaluation_engine_id = ' . $evaluation_engine_id);
+    $where = array("data"=>$dataset->did, "evaluation_engine_id"=>$evaluation_engine_id);
+    $dataset->feature_qualities = $this->Feature_quality->getWhere($where);
 
     if( $dataset->feature_qualities === false ) {
       $this->returnError( 633, $this->version );
@@ -2271,6 +2280,7 @@ class Api_data extends MY_Api_Model {
       $this->returnError(106, $this->version);
       return;
     }
+    $evaluation_engine_id = (int)$evaluation_engine_id;
 
     $this->db->select('d.*')->from('dataset d');
     $this->db->join('data_processed p', 'd.did = p.did AND evaluation_engine_id = ' . $evaluation_engine_id, 'left');
@@ -2370,6 +2380,7 @@ class Api_data extends MY_Api_Model {
       $this->returnError(106, $this->version);
       return;
     }
+    $evaluation_engine_id = (int)$evaluation_engine_id;
     
     $requiredMetafeatures = explode(',', $this->input->get_post('qualities')); // TODO: remove get
     if (count($requiredMetafeatures) < 2) {
