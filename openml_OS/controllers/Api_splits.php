@@ -24,18 +24,20 @@ class Api_splits extends CI_Controller {
   }
   
   function different_predictions($run_ids) {
-    if (is_safe($run_ids) == false) {
+    if (is_cs_natural_numbers($run_ids) == false) {
       die('run id input not safe. ');
     }
     
-    $runs = $this->Run->getWhere('`rid` IN (' . $run_ids . ')');
+    $parsed_run_ids = array_map('intval', explode(',', $run_ids));
+    $run_query = $this->Run->db->where_in("rid", $parsed_run_ids)->get('run');
+    $runs = $run_query->result();
     if (count($runs) == 0) {
       die('no runs found.');
     }
     
     $task_id = $runs[0]->task_id;
     
-    $command = 'java -jar ' . $this->evaluation . ' -f "different_predictions" -t ' . $task_id . ' -r ' . $run_ids . $this->eval_engine_config;
+    $command = 'java -jar ' . $this->evaluation . ' -f "different_predictions" -t ' . $task_id . ' -r ' . escapeshellarg($run_ids) . $this->eval_engine_config;
     
     $this->Log->cmd('API Splits::different_predictions(' . $run_ids . ')', $command);
     
