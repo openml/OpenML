@@ -175,11 +175,11 @@ class MY_Database_Read_Model extends MY_Model {
   }
   
   protected function _where_clause_on_id($id_value) {
-    $where_clauses = array();
+    $where = array();
     if(is_array($this->id_column)) {
       if(is_array($id_value) && count($id_value) == count($this->id_column) ) {
-        for($i = 0; $i < count($this->id_column); $i++ ) {
-          $where_clauses[] = '`'.$this->id_column[$i].'` = "'.$id_value[$i].'"';
+        foreach($this->id_column as $i => $column){
+          $where[$column] = $id_value[$i];
         }
       } else {
         die('Function ' . get_class($this) . '::where_clause_on_id abused. Please fix. ');
@@ -188,11 +188,10 @@ class MY_Database_Read_Model extends MY_Model {
       if(is_array($id_value)) {
         die('Function ' . get_class($this) . '::where_clause_on_id abused. Please fix. ');
       } else {
-        $where_clauses[] = '`'.$this->id_column.'` = "'.$id_value.'"';
+        $where[$this->id_column] = $id_value;
       }
     }
-    $res = implode( ' AND ', $where_clauses );
-    return $res;
+    return $where;
   }
 }
 ?>
