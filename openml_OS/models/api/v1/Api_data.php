@@ -224,7 +224,8 @@ class Api_data extends MY_Api_Model {
         return false;
       }
     } else {
-      $description_record = $this->Data_feature_description->getWhereSingle('did = ' . $data_id . ' AND index = "' . $feature_idx . '" AND `description_type` = "' . $description_type . '" AND `value` = "' . $description . '"');
+      $where = array("did"=>$data_id, "index"=>$feature_idx, "description_type"=>$description_type, "value"=>$description);
+      $description_record = $this->Data_feature_description->getWhereSingle($where);
       if ($description_record == false) {
         $this->returnError(1103, $this->version);
         return false;
@@ -242,7 +243,8 @@ class Api_data extends MY_Api_Model {
       $this->elasticsearch->index('data', $data_id);
     } catch (Exception $e) { }
     
-    $descriptions = $this->Data_feature_description->getColumnWhere('value', 'did = ' . $data_id . ' AND index = "' . $feature_idx . '" AND `description_type` = "' . $description_type . '"');
+    $where = array("did"=>$data_id, "index"=>$feature_idx, "description_type"=>$description_type);
+    $descriptions = $this->Data_feature_description->getColumnWhere('value', $where);
     $this->xmlContents(
       'data-feature-description',
       $this->version,
