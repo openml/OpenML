@@ -177,7 +177,7 @@ class MY_Database_Read_Model extends MY_Model {
   protected function _where_clause_on_id($id_value) {
     $where_clauses = array();
     if(is_array($this->id_column)) {
-      if(is_array($id_value) && count($id_value) == count($id_value) ) {
+      if(is_array($id_value) && count($id_value) == count($this->id_column) ) {
         for($i = 0; $i < count($this->id_column); $i++ ) {
           $where_clauses[] = '`'.$this->id_column[$i].'` = "'.$id_value[$i].'"';
         }
