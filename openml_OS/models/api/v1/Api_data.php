@@ -2389,6 +2389,10 @@ class Api_data extends MY_Api_Model {
       $this->returnError(686, $this->version);
       return;
     }
+    if (strlen($priorityTag) > 64 || !is_system_string($priorityTag)){
+      $this->returnError(477, $this->version);
+      return;
+    }
 
     $type = $feature_attributes ? 'FeatureQuality' : 'DataQuality';
     $legal_qualities = $this->Quality->getColumnWhere('name', 'type = "' . $type . '"');
