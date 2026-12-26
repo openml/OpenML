@@ -130,6 +130,7 @@ function underscoresToCammelcase( $string ) {
 }
 
 function get_arff_features( $datasetUrl, $class = false ) {
+  die("This should be dead code");
   $ci = &get_instance();
   $eval = PATH . APPPATH . 'third_party/OpenML/Java/evaluate.jar';
   $res = array();
@@ -159,6 +160,7 @@ function get_arff_features( $datasetUrl, $class = false ) {
 
 // replaces a tmp uploaded file with one that has been imported and exported by weka
 function validate_arff( $to_folder, $filepath, $name, $did ) {
+  die("This should be dead code");
   $ci = &get_instance();
   $weka = PATH . APPPATH . 'third_party/OpenML/Java/weka.jar';
   $res = array();
