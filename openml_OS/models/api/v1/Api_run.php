@@ -500,7 +500,7 @@ class Api_run extends MY_Api_Model {
     $run->setup = $this->Algorithm_setup->getById( $run->setup );
     $run->tags = $this->Run_tag->getColumnWhere( 'tag', array('id'=>$run->rid));
     $run->inputSetting = $this->Input_setting->query('SELECT i.name, i.implementation_id, s.value from input i, input_setting s where i.id=s.input_id and setup = ?', array($run->setup->sid));
-    $run->task_type = $this->Task->query('SELECT tt.name from task t, task_type tt where t.ttid=tt.ttid and t.task_id = ?', array($run->task_id )[0]->name);
+    $run->task_type = $this->Task->query('SELECT tt.name from task t, task_type tt where t.ttid=tt.ttid and t.task_id = ?', array($run->task_id))[0]->name;
     $user = $this->Author->getById($run->uploader);
     $run->user_name = $user->first_name . ' ' . $user->last_name;
     $run->flow_name = $this->Implementation->getById($run->setup->implementation_id)->fullName;

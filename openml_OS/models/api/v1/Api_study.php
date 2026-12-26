@@ -836,7 +836,7 @@ class Api_study extends MY_Api_Model {
         "select study.id as id, study.main_entity_type as main_entity_type
         from study
         join study_study on study_study.child_id=study.id
-        where study_study.parent_id=?", array($study_id)
+        where study_study.parent_id=?", array($study->id)
       );
       foreach ($child_studies->result_object() as $child) {
         $name = $entity_name_map[$child->main_entity_type];

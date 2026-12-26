@@ -36,11 +36,13 @@ class Api_data extends MY_Api_Model {
     $getpost = array('get','post');
     if (count($segments) >= 1 && $segments[0] == 'list') {
       array_shift($segments);
+      // the segments are parsed by data_list: a combination of whitelists and regexes.
       $this->data_list($segments);
       return;
     }
 
     if (count($segments) == 1 && is_numeric($segments[0]) && in_array($request_type, $getpost)) {
+      // the data function casts this to an integer.
       $this->data($segments[0]);
       return;
     }
@@ -64,11 +66,13 @@ class Api_data extends MY_Api_Model {
         $priorityTag = null;
       }
       
+      // priority tag is validated inside the function
       $this->dataqualities_unprocessed($segments[2], $segments[3], $feature, $priorityTag);
       return;
     }
 
     if (count($segments) == 1 && is_numeric($segments[0]) && $request_type == 'delete') {
+      // cast inside
       $this->data_delete($segments[0]);
       return;
     }
@@ -586,7 +590,7 @@ class Api_data extends MY_Api_Model {
     }
     // create a copy
     $dataset->uploader = $this->user_id;   
-    $latest_version = $this->Dataset-> getWhereSingle('`name` = "' . $dataset->name . '"', 'CAST(`version` AS DECIMAL) DESC');
+    $latest_version = $this->Dataset-> getWhereSingle(array("name"=>$dataset->name), 'CAST(`version` AS DECIMAL) DESC');
     $dataset->version = $latest_version->version + 1;
     unset($dataset->did);
 
