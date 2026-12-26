@@ -8,17 +8,34 @@ class Schedule extends MY_Database_Write_Model {
   }
 
   function getJob($workbench, $task_type, $task_tag = null, $setup_tag = null, $setup_id = null) {
-    $task_tag_clause = $task_tag ? ' AND t.tag = "' . $task_tag . '" ' : '';
-    $setup_tag_clause = $setup_tag ? ' AND s.tag = "' . $setup_tag . '" ' : '';
-    $setup_id_clause = $setup_id ? ' AND sch.sid = "' . $setup_id . '" ' : '';
-	  $sql = 
+    $binds = array($workbench, $task_type);
+
+    $task_tag_clause = '';
+    if ($task_tag) {
+      $task_tag_clause = ' AND t.tag = ? ';
+      $binds[] = $task_tag;
+    }
+
+    $setup_tag_clause = '';
+    if ($setup_tag) {
+      $setup_tag_clause = ' AND s.tag = ? ';
+      $binds[] = $setup_tag;
+    }
+
+    $setup_id_clause = '';
+    if ($setup_id) {
+      $setup_id_clause = ' AND sch.sid = ? ';
+      $binds[] = $setup_id;
+    }
+
+	  $sql =
 	    'SELECT `sch`.* FROM `schedule` `sch` '.
 	    'LEFT JOIN `task_tag` `t` ON `sch`.`task_id` = `t`.`id` '.
 	    'LEFT JOIN `setup_tag` `s` ON `sch`.`sid` = `s`.`id` ' .
-	    'WHERE `dependencies` = "' . $workbench . '" AND `active` = "true" '.
-	    'AND `ttid` = "' . $task_type . '" ' . $task_tag_clause . $setup_tag_clause . $setup_id_clause . ' '.
+	    'WHERE `dependencies` = ? AND `active` = "true" '.
+	    'AND `ttid` = ? ' . $task_tag_clause . $setup_tag_clause . $setup_id_clause . ' '.
 	    'ORDER BY last_assigned ASC limit 0,1; ';
-    $res = $this->query($sql);
+    $res = $this->query($sql, $binds);
 
     if(is_array($res) == false) {
       return false;
