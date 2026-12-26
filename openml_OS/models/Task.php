@@ -82,6 +82,8 @@ class Task extends MY_Database_Write_Model {
   
   // @deprecated, source of errors. REMOVE ASAP
   function create_batch( $ttid, $task_batch ) {
+    // PG: I believe this function is dead code, only called from the old frontend pages
+    die("This should be dead code");
     $result = array();
     $to_insert = array();
     $existing_tasks = $this->tasks_crosstabulated( $ttid );
@@ -119,6 +121,7 @@ class Task extends MY_Database_Write_Model {
   }
   
   function tasks_crosstabulated($ttid, $include_task_id = false, $where_additional = array(), $order_by_values = false, $single_task_id = false) {
+    die("This should be dead code");
     $inputs = $this->Task_type_inout->getWhere( '`io` = "input" AND `ttid` = "' . $ttid . '"' );
     $select = array();
     $left_join = array();
