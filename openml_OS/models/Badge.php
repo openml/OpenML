@@ -24,20 +24,20 @@ class Badge extends MY_Database_Write_Model {
     
     
     public function getBadge($id){
-        $sql = "SELECT * FROM ".$this->table." WHERE ".$this->id_column." = ".$id;
-        
-        return $this->query($sql);
+        $sql = "SELECT * FROM ".$this->table." WHERE ".$this->id_column." = ?";
+
+        return $this->query($sql, array($id));
     }
-    
+
     public function award($u_id, $r, $b_id){
         $rankdata = $this->getAwardedRank($u_id, $b_id);
         if(is_numeric($rankdata)){
            if($rankdata<$r){
                $sql = "UPDATE ".$this->table
-                       ." SET ".$this->rank_column." = ".$r
-                       ." WHERE ".$this->user_id_column." = ".$u_id
-                       ." AND ".$this->badge_id_column." = ".$b_id;
-               return $this->query($sql);
+                       ." SET ".$this->rank_column." = ?"
+                       ." WHERE ".$this->user_id_column." = ?"
+                       ." AND ".$this->badge_id_column." = ?";
+               return $this->query($sql, array($r, $u_id, $b_id));
            }else{
                return false;
            }
@@ -50,12 +50,12 @@ class Badge extends MY_Database_Write_Model {
             return $this->db->insert($this->table, $data);
         }
     }
-    
+
     public function getAwardedRank($u_id, $b_id){
-        $sql = "SELECT ".$this->rank_column." from ".$this->table." WHERE ".$this->user_id_column." = ".$u_id." AND ".$this->badge_id_column." = ".$b_id;
-        
-        $res = $this->query($sql);
-        
+        $sql = "SELECT `".$this->rank_column."` from ".$this->table." WHERE ".$this->user_id_column." = ? AND ".$this->badge_id_column." = ?";
+
+        $res = $this->query($sql, array($u_id, $b_id));
+
         if($res){
             return $res[0]->{$this->rank_column};
         }else{
@@ -64,9 +64,9 @@ class Badge extends MY_Database_Write_Model {
     }
 
     public function getBadgesOfUser($u_id){
-         $sql = "SELECT * FROM ".$this->table." WHERE ".$this->user_id_column." = ".$u_id;
-        
-        return $this->query($sql);
+         $sql = "SELECT * FROM ".$this->table." WHERE ".$this->user_id_column." = ?";
+
+        return $this->query($sql, array($u_id));
     }
     
 }
