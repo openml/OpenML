@@ -117,14 +117,18 @@ class MY_Database_Read_Model extends MY_Model {
   }
   
   function getDistinct( $column, $excludeEmpty = true ) {
+    // function not safe for user input, but is only called with string literals
     if( $excludeEmpty ) {
-      $this->db->where( $column . ' IS NOT NULL AND ' . $column . ' != ""' );
+      $col = $this->db->protect_identifiers($column);
+      $this->db->where( $col . ' IS NOT NULL AND ' . $col . ' != ""' );
     }
     $this->db->distinct();
     return $this->getColumn( $column );
   }
   
   function getColumns( $columns, $orderby = null ) {
+    // function is not safe for user input, but currently is only
+    // called with string literals
     if( $orderby != null ) {
       $this->db->order_by( $orderby );
     }
@@ -132,16 +136,13 @@ class MY_Database_Read_Model extends MY_Model {
     return $data->num_rows() > 0 ? $data->result() : false;
   }
   
-  function getColumnsWhere( $columns, $where, $orderby = null ) {
-    $this->db->where( $where );
-    return $this->getColumns( $columns, $orderby );
-  }
-  
   function numberOfRecords() {
     return $this->db->count_all($this->table);
   }
   
   function getHighestIndex( $tables, $column ) {
+    // function is not safe for user input, but currently only called with 
+    // string constants.
     $res = array();
     foreach( $tables as $table ) {
       $data = $this->db->select_max( $column )->get( $table )->row();
@@ -159,7 +160,7 @@ class MY_Database_Read_Model extends MY_Model {
   }
   
   function incrementVersionNumber( $name ) {
-    $data = $this->getWhere( 'name = "' . $name . '"'  );
+    $data = $this->getWhere(array("name"=>$name));
     if( $data === false ) {
       return 1;
     } 
