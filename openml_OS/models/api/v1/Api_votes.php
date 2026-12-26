@@ -51,7 +51,7 @@ class Api_votes extends MY_Api_Model {
     }
     
     private function is_valid_knowledge_type($knowledge_type) {
-      if in_array($knowledge_type, array('d','t','f','r')) {
+      if (in_array($knowledge_type, array('d','t','f','r'))) {
         return true;
       }
       $this->returnError(711, $this->version);
