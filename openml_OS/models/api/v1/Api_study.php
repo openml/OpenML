@@ -144,8 +144,11 @@ class Api_study extends MY_Api_Model {
       $this->returnError(1034, $this->version, 'Illegal entity_type(s): ' . implode(', ', $errors));
       return;
     }
-    $identifiers_to_link = $link_entities[$study['main_entity_type']];
-    
+    $identifiers_to_link_xml = $link_entities[$study['main_entity_type']];
+    $identifiers_to_link = array();
+    foreach($identifiers_to_link_xml as $id){
+      $identifiers_to_link[] = $id;
+    }
     if (isset($study['benchmark_suite'])) {
       if ($study['main_entity_type'] != 'run') {
         $this->returnError(1035, $this->version);
@@ -224,6 +227,7 @@ class Api_study extends MY_Api_Model {
       return;
     }
     
+    $study_id = (int)$study_id;
     $study = $this->Study->getById($study_id);
     if ($study == false) {
       $this->returnError(1052, $this->version);
@@ -519,7 +523,7 @@ class Api_study extends MY_Api_Model {
     // "legacy" study, this means its 'child' studies should also be deleted because that 
     // is likely what the user intended.
     if ($study->main_entity_type == 'study') {
-      $children = $this->db->query("select child_id from study_study where parent_id={$study_id}");
+      $children = $this->db->query("select child_id from study_study where parent_id=?", array($study_id));
 
       // Sanity check: The creation of 'study of studies' is currently not possible and so the
       // child studies should always have the same owner as the parent study, since this was set
@@ -529,7 +533,8 @@ class Api_study extends MY_Api_Model {
         from study_study
         join study as child_study on child_study.id=child_id
         join study as parent_study on parent_study.id=parent_id
-        where parent_id={$study_id} and child_study.creator = parent_study.creator"
+        where parent_id=? and child_study.creator = parent_study.creator",
+        array($study_id)
       );
       if ($owned_children->num_rows() != $children->num_rows()) {
         $this->returnError(593, $this->version, 403, "Deleting this study is not possible because you do not own all associated studies. Please contact the developers.");
@@ -541,7 +546,7 @@ class Api_study extends MY_Api_Model {
         "delete study, study_study
          from study
          join study_study on study_study.child_id=study.id
-         where study_study.parent_id={$study_id};"
+         where study_study.parent_id=?;", array($study_id)
       );
       $result = $this->Study->delete($study_id);
 
@@ -810,7 +815,8 @@ class Api_study extends MY_Api_Model {
     }
 
     $get_entity_identifiers_for_study = function($study_id, $entity_type) {
-      $result = $this->db->query("select ${entity_type}_id from {$entity_type}_study where study_id={$study_id}");
+      // $entity_type is validated above, parameter binding not possible since it's a column
+      $result = $this->db->query("select ${entity_type}_id from {$entity_type}_study where study_id=?", array($study_id));
       return array_column($result->result_array(), "${entity_type}_id");
     };
     
@@ -830,7 +836,7 @@ class Api_study extends MY_Api_Model {
         "select study.id as id, study.main_entity_type as main_entity_type
         from study
         join study_study on study_study.child_id=study.id
-        where study_study.parent_id={$study->id}"
+        where study_study.parent_id=?", array($study->id)
       );
       foreach ($child_studies->result_object() as $child) {
         $name = $entity_name_map[$child->main_entity_type];

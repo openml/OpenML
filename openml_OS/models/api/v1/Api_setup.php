@@ -626,14 +626,14 @@ class Api_setup extends MY_Api_Model {
   private function setup_differences($setupA, $setupB, $task_id) {
   	$sidA = min($setupA, $setupB);
   	$sidB = max($setupA, $setupB);
-  	$taskWhere = '';
+
+    $where = array('sidA'=>(int)$sidA, 'sidB'=>(int)$sidB);
 
   	if ($task_id != null) {
-  		$taskWhere = ' AND `task_id` = ' . $task_id;
+      $where["task_id"] = (int)$task_id;
   	}
 
-  	$meta_array = $this->Setup_differences->getWhere(
-  		  '`sidA` = ' . $sidA . ' AND `sidB` = ' . $sidB . $taskWhere);
+  	$meta_array = $this->Setup_differences->getWhere($where);
   	if ($meta_array != false) {
   		$this->xmlContents(
   			'setup-differences', $this->version,
@@ -664,14 +664,9 @@ class Api_setup extends MY_Api_Model {
 
   	$success = $this->Setup_differences->insert($data);
 
-  	// if ($success == false) {
-  	//	$this->returnError( 520, $this->version );
-  	//	return;
-  	//} else {
-  		$meta_array = $this->Setup_differences->getWhere(
-  		  '`sidA` = ' . $data['sidA'] . ' AND `sidB` = ' . $data['sidB'] . ' AND `task_id` = ' . $data['task_id']);
-  		$this->xmlContents( 'setup-differences', $this->version, array( 'data' => $meta_array ) );
-  	//}
+    $where = array("sidA"=>$data['sidA'], "sidB"=>$data['sidB'], "task_id"=>$data['task_id']);
+    $meta_array = $this->Setup_differences->getWhere($where);
+    $this->xmlContents( 'setup-differences', $this->version, array( 'data' => $meta_array ) );
   }
 }
 ?>

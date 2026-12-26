@@ -13,30 +13,36 @@ class Task extends MY_Database_Write_Model {
   
   // @deprecated, useless function. Please use instead 'getColumnWhere'
   function getUploaderOf($tid){
-      $sql = 'SELECT '.$this->user_column.' as uploader FROM '.$this->table.' WHERE '.$this->id_column.'='.$tid;
-      
-      return $this->Task->query($sql);
+      $tid = (int)$tid;
+      $sql = 'SELECT '.$this->user_column.' as uploader FROM '.$this->table.' WHERE '.$this->id_column.'=?';
+
+      return $this->Task->query($sql, array($tid));
   }
-  
+
   // @deprecated, useless function. Please use instead 'getColumnWhere'
   function getTasksByDataId($did){
-    $sql = 'SELECT '.$this->id_column.' as id FROM `task_inputs` WHERE task_inputs.value='.$did.' AND task_inputs.input="source_data"';
-    
-    return $this->Task->query($sql);      
+    $did = (int)$did;
+    $sql = 'SELECT '.$this->id_column.' as id FROM `task_inputs` WHERE task_inputs.value=? AND task_inputs.input="source_data"';
+
+    return $this->Task->query($sql, array($did));
   }
-  
-  
+
+
   // @deprecated, useless function. Please use instead 'getColumnWhere'
   function getTasksOfUser($u_id, $from=null, $to=null){
-    $sql = 'SELECT '.$this->id_column.' as id FROM '.$this->table.' WHERE '.$this->user_column.'='.$u_id;
-    
+    $u_id = (int)$u_id;
+    $sql = 'SELECT '.$this->id_column.' as id FROM '.$this->table.' WHERE '.$this->user_column.'=?';
+    $binds = array($u_id);
+
     if($from!=null){
-      $sql .= ' AND creation_date>="'.$from.'"';
+      $sql .= ' AND creation_date>= ?';
+      $binds[] = $from;
     }
     if($to!=null){
-      $sql .= ' AND creation_date<"'.$to.'"';
+      $sql .= ' AND creation_date< ?';
+      $binds[] = $to;
     }
-    return $this->Task->query($sql);
+    return $this->Task->query($sql, $binds);
   }
   
   function search( $task_type_id, $keyValues ) {
@@ -55,22 +61,29 @@ class Task extends MY_Database_Write_Model {
     }
     
     $sql .= ' WHERE `task`.`ttid` = `task_type`.`ttid`'.
-            ' AND `task`.`ttid` = "' . $task_type_id . '"'.
+            ' AND `task`.`ttid` = ?'.
             ' AND `dataset`.`did` = `source_data`.`value`'.
             ' AND `task`.`task_id` = `source_data`.`task_id`'.
             ' AND `source_data`.`input` = "source_data"';
-    
+    $binds = array($task_type_id);
+
     foreach( $keyValues as $key => $value ) {
-      $sql .= ' AND `task`.`task_id` = `' . $key . '`.`task_id` AND `' . $key . '`.`input` = "' . $key . '" AND (`' . $key . '`.`value` = "' . $value . '")'; 
+      // `$key` here is a column/table alias (identifier), not a value - it cannot be parameter-bound.
+      // Both occurrences of it as a VALUE (compared against `input`) and `$value` (compared against `value`) are bound below.
+      $sql .= ' AND `task`.`task_id` = `' . $key . '`.`task_id` AND `' . $key . '`.`input` = ? AND (`' . $key . '`.`value` = ?)';
+      $binds[] = $key;
+      $binds[] = $value;
     }
-	
-	$sql .= ' AND `c`.`inputs_count` = ' . count($keyValues);
-    
-    return $this->query( $sql );
+
+	$sql .= ' AND `c`.`inputs_count` = ' . (int)count($keyValues);
+
+    return $this->query( $sql, $binds );
   }
   
   // @deprecated, source of errors. REMOVE ASAP
   function create_batch( $ttid, $task_batch ) {
+    // PG: I believe this function is dead code, only called from the old frontend pages
+    die("This should be dead code");
     $result = array();
     $to_insert = array();
     $existing_tasks = $this->tasks_crosstabulated( $ttid );
@@ -108,6 +121,7 @@ class Task extends MY_Database_Write_Model {
   }
   
   function tasks_crosstabulated($ttid, $include_task_id = false, $where_additional = array(), $order_by_values = false, $single_task_id = false) {
+    die("This should be dead code");
     $inputs = $this->Task_type_inout->getWhere( '`io` = "input" AND `ttid` = "' . $ttid . '"' );
     $select = array();
     $left_join = array();
@@ -123,22 +137,22 @@ class Task extends MY_Database_Write_Model {
     }
     foreach( $inputs as $in ) {
       $select[] = '`' . $in->name . '`.`value` AS `' . $in->name . '`';
-      
-      // use a left join for the "optional" fields, since these might be missing. 
+
+      // use a left join for the "optional" fields, since these might be missing.
       if( $in->requirement == 'required' ) {
         $from[] = '`task_inputs` AS `' . $in->name . '`';
         $where[] = '`' . $in->name . '`.`task_id` = `t`.`task_id` AND `' . $in->name . '`.`input` = "' . $in->name . '"';
         // this might speed up the query
         if( $single_task_id ) { $where[] = '`'.$in->name.'`.`task_id` = "'.$single_task_id.'"'; }
-      } else { // ( $in->requirement == optional or hidden  ) 
+      } else { // ( $in->requirement == optional or hidden  )
         $left_join[] = ' LEFT JOIN `task_inputs` AS `' . $in->name . '` ON `' . $in->name . '`.`task_id` = `t`.`task_id` AND `' . $in->name . '`.`input` = "' . $in->name . '"';
-      } 
-      
+      }
+
       // and order it by values
       if( $order_by_values ) { $order_by[] = '`' . $in->name . '`.`value` ASC';}
     }
     foreach( $where_additional as $key => $value ) {
-      // we don't need to connect key.input to "key", since this is already done. 
+      // we don't need to connect key.input to "key", since this is already done.
       if( is_array( $value ) ) {
         // multiple possibilities, use WHERE ... IN
         $where[] = '`' . $key . '`.`value` IN ("' . implode( '", "', $value ) . '")';
@@ -166,14 +180,19 @@ class Task extends MY_Database_Write_Model {
     $select = array();
     $from = array();
     $where = array();
-    
+    $binds = array();
+
     foreach( $assoc as $key => $value ) {
+      // `$key` is a column/table alias (identifier) wherever it appears as `` `$key` ``; it cannot be
+      // parameter-bound. Its one occurrence as a VALUE (compared against `input`), and `$value`, are bound below.
       $select[] = '`' . $key . '`.`value` AS `' . $key . '`';
       $from[] = '`task_inputs` AS `' . $key . '`';
-      $where[] = '`' . $key . '`.`task_id` = `t`.`task_id` AND `' . $key . '`.`input` = "' . $key . '" AND `' . $key . '`.`value` = "' . $value . '"';
+      $where[] = '`' . $key . '`.`task_id` = `t`.`task_id` AND `' . $key . '`.`input` = ? AND `' . $key . '`.`value` = ?';
+      $binds[] = $key;
+      $binds[] = $value;
     }
     $sql = 'SELECT `t`.`task_id`, ' . implode( ', ', $select ) . ' FROM `task` `t`, ' . implode( ', ', $from ) . ' WHERE ' . implode( ' AND ', $where );
-    return $this->query( $sql );
+    return $this->query( $sql, $binds );
   }
   
 }

@@ -24,18 +24,20 @@ class Api_splits extends CI_Controller {
   }
   
   function different_predictions($run_ids) {
-    if (is_safe($run_ids) == false) {
+    if (is_cs_natural_numbers($run_ids) == false) {
       die('run id input not safe. ');
     }
     
-    $runs = $this->Run->getWhere('`rid` IN (' . $run_ids . ')');
+    $parsed_run_ids = array_map('intval', explode(',', $run_ids));
+    $run_query = $this->Run->db->where_in("rid", $parsed_run_ids)->get('run');
+    $runs = $run_query->result();
     if (count($runs) == 0) {
       die('no runs found.');
     }
     
     $task_id = $runs[0]->task_id;
     
-    $command = 'java -jar ' . $this->evaluation . ' -f "different_predictions" -t ' . $task_id . ' -r ' . $run_ids . $this->eval_engine_config;
+    $command = 'java -jar ' . escapeshellarg($this->evaluation) . ' -f ' . escapeshellarg('different_predictions') . ' -t ' . escapeshellarg($task_id) . ' -r ' . escapeshellarg($run_ids) . $this->eval_engine_config;
     
     $this->Log->cmd('API Splits::different_predictions(' . $run_ids . ')', $command);
     
@@ -48,7 +50,7 @@ class Api_splits extends CI_Controller {
   }
   
   function all_wrong($run_ids) {
-    if (is_safe($run_ids) == false) {
+    if (is_cs_natural_numbers($run_ids) == false) {
       die('run id input not safe. ');
     }
     
@@ -59,7 +61,7 @@ class Api_splits extends CI_Controller {
     
     $task_id = $runs[0]->task_id;
     
-    $command = 'java -jar ' . $this->evaluation . ' -f "all_wrong" -t ' . $task_id . ' -r ' . $run_ids . $this->eval_engine_config;
+    $command = 'java -jar ' . escapeshellarg($this->evaluation) . ' -f ' . escapeshellarg('all_wrong') . ' -t ' . escapeshellarg($task_id) . ' -r ' . escapeshellarg($run_ids) . $this->eval_engine_config;
     
     $this->Log->cmd('API Splits::all_wrong(' . $run_ids . ')', $command);
     
@@ -81,19 +83,19 @@ class Api_splits extends CI_Controller {
     $offset = "";
     $size = "";
     if (is_numeric($offset_arg)) {
-      $offset = ' -o ' . $offset_arg . ' ';
-      
+      $offset = ' -o ' . escapeshellarg($offset_arg) . ' ';
+
       if (is_numeric($size_arg)) {
-        $size = ' -size ' . $size_arg . ' ';
+        $size = ' -size ' . escapeshellarg($size_arg) . ' ';
       }
     }
-    
+
     $task = $this->Task->getById($task_id);
     if ($task === false || in_array($task->ttid, $this->challenge_types) === false) {
       die('Task not valid challenge.');
     }
-    
-    $command = 'java -jar ' . $this->evaluation . ' -f "challenge" -t ' . $task_id . ' -mode "' . $testtrain . '" ' . $offset . $size . $this->eval_engine_config;
+
+    $command = 'java -jar ' . escapeshellarg($this->evaluation) . ' -f ' . escapeshellarg('challenge') . ' -t ' . escapeshellarg($task_id) . ' -mode ' . escapeshellarg($testtrain) . ' ' . $offset . $size . $this->eval_engine_config;
     
     $this->Log->cmd('API Splits::challenge(' . $task_id . ', ' . $testtrain . ')', $command);
     
@@ -166,13 +168,13 @@ class Api_splits extends CI_Controller {
     // TODO: very important. sanity check input
     $testset_str = array_key_exists('custom_testset', $values) && is_cs_natural_numbers($values['custom_testset']) ? '-test "' . $values['custom_testset'] . '"' : '';
     
-    $command = 'java -jar ' . $this->evaluation . ' -f "' . $function . '" -id ' . $task_id . ' ' . $this->eval_engine_config;
-    
+    $command = 'java -jar ' . escapeshellarg($this->evaluation) . ' -f ' . escapeshellarg($function) . ' -id ' . escapeshellarg($task_id) . ' ' . $this->eval_engine_config;
+
     if (array_key_exists('custom_testset', $values)) {
       $command .= '-test ' . escapeshellarg($values['custom_testset']) . ' ';
     }
-    
-    $command .= ' -o ' . $filepath;
+
+    $command .= ' -o ' . escapeshellarg($filepath);
     
     if (function_enabled('exec')) {
       header('Content-type: text/plain');

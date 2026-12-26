@@ -20,6 +20,7 @@ class Downvote extends MY_Database_Write_Model {
     }
 
     function getDownvote($id) {
+        $id = (int)$id;
         $sql = 'SELECT `l`.*, `r`.*
             FROM `' . $this->table . '` AS `l`, `' . $this->reason_table . '` AS `r`
             WHERE `l`.'.$this->reason_column.' = `r`.'.$this->reason_id_column . ($id ? ' AND `l`.`' . $this->id_column . '` = ' . $id : "");
@@ -45,6 +46,7 @@ class Downvote extends MY_Database_Write_Model {
     }
 
     function getDownvotesByUser($userid, $original=1) {
+        $userid = (int)$userid;
         $sql = 'SELECT `l`.*, `r`.*
             FROM `' . $this->table . '` AS `l`, `' . $this->reason_table . '` AS `r`
             WHERE `l`.`' . $this->user_id_column . '` = "' . $userid . '"
@@ -74,11 +76,11 @@ class Downvote extends MY_Database_Write_Model {
     function getDownvotesByType($type, $original=1) {
         $sql = 'SELECT `l`.*, `r`.*
             FROM `' . $this->table . '` AS `l`, `' . $this->reason_table . '` AS `r`
-            WHERE `l`.`' . $this->knowledge_type_column . '` = "' . $type . '"
+            WHERE `l`.`' . $this->knowledge_type_column . '` = ?
             AND `l`.'.$this->reason_column.' = `r`.'.$this->reason_id_column
-            .' AND `l`.'.$this->original_column.'='.((int)$original);
-        
-        $ds = $this->Downvote->query($sql);
+            .' AND `l`.'.$this->original_column.'=?';
+
+        $ds = $this->Downvote->query($sql, array($type, (int)$original));
         if($ds){
             foreach($ds as $d){
                 if($d->{$this->original_column}){
@@ -101,12 +103,12 @@ class Downvote extends MY_Database_Write_Model {
     function getDownvotesByUserAndType($userid, $type, $original=1) {
         $sql = 'SELECT `l`.*, `r`.*
             FROM `' . $this->table . '` AS `l`, `' . $this->reason_table . '` AS `r`
-            WHERE `l`.`' . $this->user_id_column . '` = "' . $userid . '"
-            AND `l`.`' . $this->knowledge_type_column . '` = "' . $type . '"
+            WHERE `l`.`' . $this->user_id_column . '` = ?
+            AND `l`.`' . $this->knowledge_type_column . '` = ?
             AND `l`.'.$this->reason_column.' = `r`.'.$this->reason_id_column
-            .' AND `l`.'.$this->original_column.'='.((int)$original);
+            .' AND `l`.'.$this->original_column.'=?';
 
-        $ds = $this->Downvote->query($sql);
+        $ds = $this->Downvote->query($sql, array($userid, $type, (int)$original));
         if($ds){
             foreach($ds as $d){
                 if($d->{$this->original_column}){
@@ -129,23 +131,23 @@ class Downvote extends MY_Database_Write_Model {
     function getAgreements($type,$id,$reason){
         $sql = 'SELECT `l`.*
             FROM `' . $this->table . '` AS `l`
-            WHERE `l`.`' . $this->knowledge_type_column . '` = "' . $type . '"
-            AND `l`.`' . $this->knowledge_id_column . '` = "' . $id . '"
-            AND `l`.'.$this->reason_column.' = '.$reason
+            WHERE `l`.`' . $this->knowledge_type_column . '` = ?
+            AND `l`.`' . $this->knowledge_id_column . '` = ?
+            AND `l`.'.$this->reason_column.' = ?'
             .' AND `l`.'.$this->original_column.'=0';
-        
-        return $this->query($sql);
+
+        return $this->query($sql, array($type, $id, $reason));
     }
     
     function getDownvotesByKnowledgePieceAndReason($type, $id, $reason, $original=1) {
         $sql = 'SELECT `l`.*
             FROM `' . $this->table . '` AS `l`
-            WHERE `l`.`' . $this->knowledge_type_column . '` = "' . $type . '"
-            AND `l`.`' . $this->knowledge_id_column . '` = "' . $id . '"
-            AND `l`.'.$this->reason_column.' = '.$reason
-            .' AND `l`.'.$this->original_column.'='.((int)$original);
-        
-        $ds = $this->Downvote->query($sql);
+            WHERE `l`.`' . $this->knowledge_type_column . '` = ?
+            AND `l`.`' . $this->knowledge_id_column . '` = ?
+            AND `l`.'.$this->reason_column.' = ?'
+            .' AND `l`.'.$this->original_column.'=?';
+
+        $ds = $this->Downvote->query($sql, array($type, $id, $reason, (int)$original));
         if($ds){
             foreach($ds as $d){
                 if($d->{$this->original_column}){
@@ -168,12 +170,12 @@ class Downvote extends MY_Database_Write_Model {
     function getDownvotesByKnowledgePiece($type, $id, $original=1) {
         $sql = 'SELECT `l`.*, `r`.*
             FROM `' . $this->table . '` AS `l`, `' . $this->reason_table . '` AS `r`
-            WHERE `l`.`' . $this->knowledge_type_column . '` = "' . $type . '"
-            AND `l`.`' . $this->knowledge_id_column . '` = "' . $id . '"
+            WHERE `l`.`' . $this->knowledge_type_column . '` = ?
+            AND `l`.`' . $this->knowledge_id_column . '` = ?
             AND `l`.'.$this->reason_column.' = `r`.'.$this->reason_id_column
-            .' AND `l`.'.$this->original_column.'='.((int)$original);
-        
-        $ds = $this->Downvote->query($sql);
+            .' AND `l`.'.$this->original_column.'=?';
+
+        $ds = $this->Downvote->query($sql, array($type, $id, (int)$original));
         if($ds){
             foreach($ds as $d){
                 if($d->{$this->original_column}){
@@ -194,14 +196,16 @@ class Downvote extends MY_Database_Write_Model {
     }
 
     function getByIds($u_id, $k_type, $k_id) {
+        $u_id = (int)$u_id;
+        $k_id = (int)$k_id;
         $sql = 'SELECT `l`.*, `r`.*
             FROM `' . $this->table . '` AS `l`, `' . $this->reason_table . '` AS `r`
-            WHERE `l`.`' . $this->knowledge_type_column . '` = "' . $k_type . '"
-            AND `l`.`' . $this->knowledge_id_column . '` = "' . $k_id . '"
-            AND `l`.`' . $this->user_id_column . '` = "' . $u_id . '"
+            WHERE `l`.`' . $this->knowledge_type_column . '` = ?
+            AND `l`.`' . $this->knowledge_id_column . '` = ?
+            AND `l`.`' . $this->user_id_column . '` = ?
             AND `l`.'.$this->reason_column.' = `r`.'.$this->reason_id_column;
-        
-        $ds = $this->Downvote->query($sql);
+
+        $ds = $this->Downvote->query($sql, array($k_type, $k_id, $u_id));
         if($ds){
             foreach($ds as $d){
                 if($d->{$this->original_column}){
@@ -223,24 +227,24 @@ class Downvote extends MY_Database_Write_Model {
 
     function deleteByIds($u_id, $k_type, $k_id) {
         $sql = 'DELETE FROM `' . $this->table . '`
-            WHERE `l`.`' . $this->knowledge_type_column . '` = "' . $k_type . '"
-            AND `l`.`' . $this->knowledge_id_column . '` = "' . $k_id . '"
-            AND `l`.`' . $this->user_id_column . '` = "' . $u_id . '"';
+            WHERE `' . $this->knowledge_type_column . '` = ?
+            AND `' . $this->knowledge_id_column . '` = ?
+            AND `' . $this->user_id_column . '` = ?';
 
-        return $this->Downvote->query($sql);
+        return $this->Downvote->query($sql, array($k_type, $k_id, $u_id));
     }
 
     function insertOriginal($u_id, $k_type, $k_id, $reason_descr){
-        $sql = 'SELECT * FROM `'.$this->reason_table. '` WHERE `'.$this->reason_description_column.'` = "'.$reason_descr.'"';
-        
-        $reason_id = $this->Downvote->query($sql);
+        $sql = 'SELECT * FROM `'.$this->reason_table. '` WHERE `'.$this->reason_description_column.'` = ?';
+
+        $reason_id = $this->Downvote->query($sql, array($reason_descr));
         if($reason_id){
             return $this->insertByIds($u_id, $k_type, $k_id,$reason_id[0]->reason_id,true);
-        }else{        
+        }else{
             $sql = 'INSERT INTO `'.$this->reason_table. '` ('.$this->reason_description_column.')
-                    VALUES ("'.$reason_descr.'")';
+                    VALUES (?)';
 
-            $this->Downvote->query($sql);
+            $this->Downvote->query($sql, array($reason_descr));
             
             return $this->insertByIds($u_id, $k_type, $k_id,$this->Downvote->getHighestIndex(array($this->reason_table),$this->reason_id_column)-1,true);
         }

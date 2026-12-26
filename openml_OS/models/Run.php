@@ -19,56 +19,64 @@ class Run extends MY_Database_Write_Model {
   }
   
   function getUploaderOf($rid){
-      $sql = 'SELECT '.$this->user_column.' as uploader FROM '.$this->table.' WHERE '.$this->id_column.'='.$rid;
-      
-      return $this->Run->query($sql);
+      $rid = (int)$rid;
+      $sql = 'SELECT '.$this->user_column.' as uploader FROM '.$this->table.' WHERE '.$this->id_column.'=?';
+
+      return $this->Run->query($sql, array($rid));
   }
 
   function getRunsByFlowId($fid, $from=null, $to=null, $limit=null){
-      $sql = 'SELECT r.'.$this->id_column.' as id FROM `'.$this->table.'` r, `algorithm_setup` WHERE algorithm_setup.implementation_id='.$fid.' AND r.setup=algorithm_setup.sid';
-      
+      $fid = (int)$fid;
+      $sql = 'SELECT r.'.$this->id_column.' as id FROM `'.$this->table.'` r, `algorithm_setup` WHERE algorithm_setup.implementation_id=? AND r.setup=algorithm_setup.sid';
+      $binds = array($fid);
+
       if ($from != null) {
-        $sql .= ' AND r.processed>="'.$from.'"';
+        $sql .= ' AND r.processed>= ?';
+        $binds[] = $from;
       }
       if ($to != null) {
-        $sql .= ' AND r.processed<"'.$to.'"';
+        $sql .= ' AND r.processed< ?';
+        $binds[] = $to;
       }
       if ($limit != null) {
-        $sql .= ' LIMIT ' . $limit;
+        $sql .= ' LIMIT ' . (int)$limit;
       }
-      
-      return $this->Run->query($sql);
+
+      return $this->Run->query($sql, $binds);
   }
-  
+
   function getRunsOfUser($u_id, $from=null, $to=null){
-      $sql = 'SELECT '.$this->id_column.' as id FROM '.$this->table.' WHERE '.$this->user_column.'='.$u_id;
-      
+      $u_id = (int)$u_id;
+      $sql = 'SELECT '.$this->id_column.' as id FROM '.$this->table.' WHERE '.$this->user_column.'=?';
+      $binds = array($u_id);
+
       if($from!=null){
-        $sql .= ' AND processed>="'.$from.'"';
+        $sql .= ' AND processed>= ?';
+        $binds[] = $from;
       }
       if($to!=null){
-        $sql .= ' AND processed<"'.$to.'"';
+        $sql .= ' AND processed< ?';
+        $binds[] = $to;
       }
-      return $this->Run->query($sql);
+      return $this->Run->query($sql, $binds);
   }
-  
+
   function inputData( $run, $data, $table ) {
     if( !is_numeric($run) || !is_numeric($data) ) return false;
-    $sql = 'INSERT INTO `input_data`(`run`,`data`,`name`) VALUES("'.$run.'","'.$data.'","'.$table.'"); ';
-    return $this->db->query( $sql );
+    $sql = 'INSERT INTO `input_data`(`run`,`data`,`name`) VALUES(?,?,?); ';
+    return $this->db->query( $sql, array($run, $data, $table) );
   }
-  
+
   function outputData( $run, $data, $table, $field = NULL ) {
     if( !is_numeric($run) || !is_numeric($data) ) return false;
-    $field = ( $field != NULL ) ? $field = '"' . $field . '"' : 'NULL';
-    $sql = 'INSERT INTO `output_data`(`run`,`data`,`name`,`field`) VALUES("'.$run.'","'.$data.'","'.$table.'",'.$field.'); ';
-    return $this->db->query( $sql );
+    $sql = 'INSERT INTO `output_data`(`run`,`data`,`name`,`field`) VALUES(?,?,?,?); ';
+    return $this->db->query( $sql, array($run, $data, $table, $field) );
   }
-  
+
   function getInputData( $runId ) {
     if( !is_numeric($runId) ) return false;
-    $sql = 'SELECT dataset.* FROM input_data, dataset WHERE input_data.data = dataset.did AND input_data.run = ' . $runId;
-    $result = $this->db->query( $sql )->result();
+    $sql = 'SELECT dataset.* FROM input_data, dataset WHERE input_data.data = dataset.did AND input_data.run = ?';
+    $result = $this->db->query( $sql, array($runId) )->result();
     if(count($result)) 
       return $result;
     else

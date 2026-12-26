@@ -211,10 +211,17 @@ class MY_Api_Model extends CI_Model {
       $this->returnError(470, $this->version);
       return false;
     }
-    if ($id == false || $tag == false) {
+    $id = (int)$id;
+    if ( $id <= 0 || $tag == false) {
       $this->returnError(471, $this->version);
       return false;
     }
+
+    if (strlen($tag) > 64 || !is_system_string($tag)) {
+      $this->returnError(477, $this->version);
+      return false;
+    }
+
     $model_name_entity = ucfirst($type);
     $model_name_tag = ucfirst($taggable[$type]);
     $currentTime = now();

@@ -386,7 +386,8 @@ class Api_flow extends MY_Api_Model {
 
     $similar = false;
     if( $name !== false && $external_version !== false ) {
-      $similar = $this->Implementation->getWhere( '`name` = "' . $name . '" AND `external_version` = "' . $external_version . '"' );
+      $where = array("name" => $name, "external_version"=>$external_version);
+      $similar = $this->Implementation->getWhere($where);
     } else {
       $this->returnError( 330, $this->version );
       return;

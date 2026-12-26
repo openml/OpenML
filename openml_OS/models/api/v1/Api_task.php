@@ -752,10 +752,12 @@ class Api_task extends MY_Api_Model {
     $replace_array = $this->Task_type_inout->prepareRegex($inputs, $task_type_id);
     
     // for legal input check
-    $legal_inputs = $this->Task_type_inout->getAssociativeArray('name', 'requirement', 'ttid = ' . $task_type_id . ' AND io = "input"');
+    $legal_input_where = array("ttid"=>$task_type_id, "io"=>"input");
+    $legal_inputs = $this->Task_type_inout->getAssociativeArray('name', 'requirement', $legal_input_where);
     // for required input check
-    $required_inputs = $this->Task_type_inout->getAssociativeArray('name', 'requirement', 'ttid = ' . $task_type_id . ' AND io = "input" AND requirement = "required"');
-    $input_constraints = $this->Task_type_inout->getAssociativeArray('name', 'api_constraints', 'ttid = ' . $task_type_id . ' AND io = "input"');
+    $required_input_where = array_merge($legal_input_where, array("requirement"=>"required"));
+    $required_inputs = $this->Task_type_inout->getAssociativeArray('name', 'requirement',$required_input_where);
+    $input_constraints = $this->Task_type_inout->getAssociativeArray('name', 'api_constraints', $legal_input_where);
 
     foreach($inputs as $name => $input_value) {
       // check if input is legal
@@ -805,7 +807,7 @@ class Api_task extends MY_Api_Model {
       
       // hard constraint. If it is mapped to a dataset, the dataset should be active. TODO: review conditions
       if ($name == 'source_data' /*|| (trim($constraints['select']) == 'did' && trim($constraints['from'] == 'dataset'))*/) {
-        $status_record = $this->Dataset_status->getWhereSingle('did = ' . $input_value, '`status` DESC');
+        $status_record = $this->Dataset_status->getWhereSingle(array('did'=>$input_value), '`status` DESC');
         if (!$status_record || $status_record->status != 'active') {
           $this->returnError(623, $this->version, $this->openmlGeneralErrorCode, 'problematic input: ' . $name . ', dataset not active.');
           return;
@@ -815,7 +817,7 @@ class Api_task extends MY_Api_Model {
       if ($name == 'source_data_list' /*|| (trim($constraints['select']) == 'did' && trim($constraints['from'] == 'dataset'))*/) {
         $input_values = json_decode($input_value);
         foreach ($input_values as $v) {
-          $status_record = $this->Dataset_status->getWhereSingle('did = ' . $v, '`status` DESC');
+          $status_record = $this->Dataset_status->getWhereSingle(array('did'=> (int)$v), '`status` DESC');
           if (!$status_record || $status_record->status != 'active') {
             $this->returnError(623, $this->version, $this->openmlGeneralErrorCode, 'problematic input: ' . $name . ', dataset not active: ' . $v);
             return;
