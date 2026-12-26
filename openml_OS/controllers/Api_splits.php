@@ -50,7 +50,7 @@ class Api_splits extends CI_Controller {
   }
   
   function all_wrong($run_ids) {
-    if (is_safe($run_ids) == false) {
+    if (is_cs_natural_numbers($run_ids) == false) {
       die('run id input not safe. ');
     }
     
