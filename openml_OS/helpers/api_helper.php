@@ -139,9 +139,9 @@ function get_arff_features( $datasetUrl, $class = false ) {
     $ci->config->item('java_heap_space_cli') :
     $ci->config->item('java_heap_space_web') );
 
-  $command = "java $heap -jar $eval -f data_features -d $datasetUrl";
+  $command = "java " . escapeshellarg($heap) . " -jar " . escapeshellarg($eval) . " -f data_features -d " . escapeshellarg($datasetUrl);
   if($class != false)
-    $command .= ' -c ' . $class;
+    $command .= ' -c ' . escapeshellarg($class);
 
   $ci->Log->cmd( 'ARFF Feature Extractor', $command );
 
@@ -171,7 +171,7 @@ function validate_arff( $to_folder, $filepath, $name, $did ) {
     $ci->config->item('java_heap_space_cli') :
     $ci->config->item('java_heap_space_web') );
 
-  $command = "java $heap -cp $weka weka.core.converters.ArffLoader $oldUrl > $newUrl";
+  $command = "java " . escapeshellarg($heap) . " -cp " . escapeshellarg($weka) . " weka.core.converters.ArffLoader " . escapeshellarg($oldUrl) . " > " . escapeshellarg($newUrl);
   $ci->Log->cmd( 'ARFF Validation', $command );
 
   if(function_enabled('exec') === false ) {
@@ -183,7 +183,7 @@ function validate_arff( $to_folder, $filepath, $name, $did ) {
   //Guess the id of the dataset and add it to the top of the file
   $info = '% Data set "'.$name.'". For more information, see http:\/\/openml.org\/d\/'.$did;
   $string = '1s/^/'.$info.'\n/';
-  $command2 = "sed -i -e '$string' $newUrl";
+  $command2 = "sed -i -e " . escapeshellarg($string) . " " . escapeshellarg($newUrl);
   exec( CMD_PREFIX . $command2, $res, $code );
 
   if( $code == 0 ) {
