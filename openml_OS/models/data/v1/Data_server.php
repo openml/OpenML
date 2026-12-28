@@ -136,10 +136,10 @@ class Data_server extends CI_Model {
       return;
     }
 
-    $dataset = $this->Dataset->getWhereSingle('file_id = ' . $id);
+    $dataset = $this->Dataset->getWhereSingle(array('file_id'=>$id));
 
     // obtain header
-    $features = $this->Data_feature->getColumnWhere('name', 'did = "' . $dataset->did . '"', 'index ASC');
+    $features = $this->Data_feature->getColumnWhere('name', array("did"=>$dataset->did), 'index ASC');
     if ($features < 2) {
       # TODO: more meaningfull error
       log_message('debug', "Not enough features present for dataset " . $dataset->did . " aborting conversion to CSV.");
