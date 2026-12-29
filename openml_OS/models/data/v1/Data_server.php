@@ -76,11 +76,20 @@ class Data_server extends CI_Model {
       return;
     }
 
+    // octet-stream results in a download prompt and does not run anything in the browser.
+    $safe_mime_type = "application/octet-stream";
+    $is_safe_image = str_starts_with($file->mime_type, "image/") && $file->mime_type != "image/svg+xml";
+    $is_safe_text = str_starts_with($file->mime_type, "text/plain") || $file->mime_type == "text/csv";
+    if ($is_safe_image || $is_safe_text) {
+      $safe_mime_type = $file->mime_type;
+    }
+
     // in case of externally linked file, handle alternativelly
     if ($file->{'type'} == 'url') {
       header('Location: ' . $file->filepath);
     } else {
-      header('Content-type: ' . $file->mime_type);
+      header('Content-type: ' . $safe_mime_type);
+      header('X-Content-Type-Options: nosniff');
       header('Content-Length: ' . $file->filesize);
       readfile(DATA_PATH . $file->filepath);
     }
