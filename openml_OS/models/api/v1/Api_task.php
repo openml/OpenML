@@ -796,7 +796,7 @@ class Api_task extends MY_Api_Model {
         //  These constraints are for task types which cannot be created from user input,
         //  so it is safe to assume they won't be added without us being able to follow up on above.
         $binds = array();
-        $where = $constraints->where;
+        $where = property_exists($constraints, "where") ? $constraints->where : "";
         foreach ($replace_array as $token => $value) {
             if (strpos($where, $token) !== false) {
                 $where = str_replace($token, '?', $where);
@@ -804,7 +804,11 @@ class Api_task extends MY_Api_Model {
             }
         }
 
-        $sql = "SELECT {$constraints->select} FROM {$constraints->from} WHERE {$where}";
+        $sql = "SELECT {$constraints->select} FROM {$constraints->from}";
+        if ($where !== "") {
+          $sql .= " WHERE {$where}";
+        }
+       
         $acceptable_inputs = array();
         foreach ($this->db->query($sql, $binds)->result() as $obj) {
             $acceptable_inputs[] = $obj->{$constraints->select};
