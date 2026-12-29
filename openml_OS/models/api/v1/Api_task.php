@@ -799,8 +799,11 @@ class Api_task extends MY_Api_Model {
         $where = property_exists($constraints, "where") ? $constraints->where : "";
         foreach ($replace_array as $token => $value) {
             if (strpos($where, $token) !== false) {
-                $where = str_replace($token, '?', $where);
-                $binds[] = $value;
+              // we want to replace the token with a ? for parametrization, 
+              // but some of the templates already have quotes predefined.
+              // This does not work with the paramerization so we need to ignore those quotes.
+              $where = preg_replace('/["\']?' . preg_quote($token, '/') . '["\']?/', '?', $where);
+              $binds[] = $value;
             }
         }
 
