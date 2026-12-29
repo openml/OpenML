@@ -11,14 +11,14 @@
       <oml:parameters>
       <?php foreach($e->parameters as $p): ?>
       <oml:parameter>
-		    <oml:id><?php echo xmlEscape($p->id); ?></oml:id>
-		    <oml:flow_id><?php echo xmlEscape($p->implementation_id); /*important! this is different from $p->flow_id; */?></oml:flow_id>
-		    <oml:flow_name><?php echo xmlEscape($p->flow_name); ?></oml:flow_name>
-		    <oml:full_name><?php echo xmlEscape($p->flow_fullName) . '_' . xmlEscape($p->name); ?></oml:full_name>
-		    <oml:parameter_name><?php echo xmlEscape($p->name); ?></oml:parameter_name>
-		    <oml:data_type><?php echo xmlEscape($p->dataType); ?></oml:data_type>
-		    <oml:default_value><?php echo xmlEscape($p->defaultValue); ?></oml:default_value>
-		    <oml:value><?php echo xmlEscape($p->value); ?></oml:value>
+		    <oml:id><?php echo xmlEscape($p->id, force: true); ?></oml:id>
+		    <oml:flow_id><?php echo xmlEscape($p->implementation_id, force: true); /*important! this is different from $p->flow_id; */?></oml:flow_id>
+		    <oml:flow_name><?php echo xmlEscape($p->flow_name, force: true); ?></oml:flow_name>
+		    <oml:full_name><?php echo xmlEscape($p->flow_fullName, force: true) . '_' . xmlEscape($p->name, force: true); ?></oml:full_name>
+		    <oml:parameter_name><?php echo xmlEscape($p->name, force: true); ?></oml:parameter_name>
+		    <oml:data_type><?php echo xmlEscape($p->dataType, force: true); ?></oml:data_type>
+		    <oml:default_value><?php echo xmlEscape($p->defaultValue, force: true); ?></oml:default_value>
+		    <oml:value><?php echo xmlEscape($p->value, force: true); ?></oml:value>
 	    </oml:parameter>
       <?php endforeach; ?>
       </oml:parameters>

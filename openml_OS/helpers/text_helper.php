@@ -122,11 +122,15 @@ function arr2string( $array ) {
   }
 }
 
-function xmlEscape($value) {
+// $force bypasses XML_ESCAPE_ENABLED: use it on fields that were already
+// unconditionally escaped before the escaping feature flag was introduced,
+// since disabling the flag must not reintroduce well-formedness bugs that
+// existed independently of it.
+function xmlEscape($value, $force = false) {
   if ($value === null) {
     return $value;
   }
-  $enabled = defined('XML_ESCAPE_ENABLED') ? filter_var(XML_ESCAPE_ENABLED, FILTER_VALIDATE_BOOLEAN) : true;
+  $enabled = $force || (defined('XML_ESCAPE_ENABLED') ? filter_var(XML_ESCAPE_ENABLED, FILTER_VALIDATE_BOOLEAN) : true);
   if (!$enabled) {
     return $value;
   }

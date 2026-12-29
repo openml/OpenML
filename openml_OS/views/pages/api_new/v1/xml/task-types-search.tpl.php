@@ -1,7 +1,7 @@
 <oml:task_type xmlns:oml="http://openml.org/openml">
 	<oml:id><?php echo xmlEscape($task_type->ttid); ?></oml:id>
 	<oml:name><?php echo xmlEscape($task_type->name); ?></oml:name>
-	<oml:description><?php echo xmlEscape( $task_type->description ); ?></oml:description>
+	<oml:description><?php echo xmlEscape( $task_type->description , force: true); ?></oml:description>
 	<?php if($task_type->creator): foreach( getcsv($task_type->creator) as $c ): ?>
 	<oml:creator><?php echo xmlEscape($c); ?></oml:creator>
 	<?php endforeach; endif; ?>

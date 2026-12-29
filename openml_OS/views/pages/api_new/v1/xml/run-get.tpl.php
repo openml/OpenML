@@ -10,14 +10,14 @@
   <oml:flow_id><?php echo xmlEscape($source->setup->implementation_id); ?></oml:flow_id>
   <oml:flow_name><?php echo xmlEscape($source->flow_name); ?></oml:flow_name>
   <oml:setup_id><?php echo xmlEscape($source->setup->sid); ?></oml:setup_id>
-  <?php if($source->eval_data != false):?> <oml:error><?php echo xmlEscape($source->eval_data->error); ?></oml:error> <?php endif; ?>
+  <?php if($source->eval_data != false):?> <oml:error><?php echo xmlEscape($source->eval_data->error, force: true); ?></oml:error> <?php endif; ?>
   <?php if($source->error_message !== null):?> <oml:error_message><?php echo xmlEscape($source->error_message); ?></oml:error_message> <?php endif; ?>
   <?php if($source->run_details !== null):?> <oml:run_details><?php echo xmlEscape($source->run_details); ?></oml:run_details> <?php endif; ?>
-  <oml:setup_string><?php echo xmlEscape($source->setup->setup_string); ?></oml:setup_string>
+  <oml:setup_string><?php echo xmlEscape($source->setup->setup_string, force: true); ?></oml:setup_string>
   <?php if(is_array($source->inputSetting)) foreach( $source->inputSetting as $parameter ): ?>
     <oml:parameter_setting>
       <oml:name><?php echo xmlEscape($parameter->name);?></oml:name>
-      <oml:value><?php echo xmlEscape($parameter->value);?></oml:value>
+      <oml:value><?php echo xmlEscape($parameter->value, force: true);?></oml:value>
       <oml:component><?php echo xmlEscape($parameter->implementation_id);?></oml:component>
     </oml:parameter_setting>
   <?php endforeach; ?>

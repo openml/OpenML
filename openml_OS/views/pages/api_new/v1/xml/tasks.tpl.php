@@ -11,7 +11,7 @@
   <?php if ($task->task_inputs):
     $inputs = json_decode($task->task_inputs);
     foreach ($inputs as $key => $value): ?>
-      <oml:input name="<?php echo xmlEscape($key); ?>"><?php echo xmlEscape($value); ?></oml:input>
+      <oml:input name="<?php echo xmlEscape($key); ?>"><?php echo xmlEscape($value, force: true); ?></oml:input>
   <?php endforeach; endif; ?>
   <?php if ($task->task_qualities):
     $qualities = json_decode($task->task_qualities);

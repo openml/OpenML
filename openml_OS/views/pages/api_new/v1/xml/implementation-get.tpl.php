@@ -40,7 +40,7 @@ $mapping = array(
         if ($key == 'upload_date') {
           $val = dateXml($val);
         }
-        echo '<oml:'.$key.'>'.xmlEscape($val).'</oml:'.$key.'>' . "\n";
+        echo '<oml:'.$key.'>'.xmlEscape($val, force: true).'</oml:'.$key.'>' . "\n";
       }
     }
   }?>

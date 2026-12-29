@@ -3,7 +3,7 @@
 	<oml:task_type>
 		<oml:id><?php echo xmlEscape($tt->ttid); ?></oml:id>
 		<oml:name><?php echo xmlEscape($tt->name); ?></oml:name>
-		<oml:description><?php echo xmlEscape( $tt->description ); ?></oml:description>
+		<oml:description><?php echo xmlEscape( $tt->description , force: true); ?></oml:description>
 		<oml:creator><?php echo xmlEscape($tt->creator); ?></oml:creator>
 	</oml:task_type>
 	<?php endforeach;?> 

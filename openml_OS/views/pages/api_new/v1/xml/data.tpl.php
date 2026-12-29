@@ -5,7 +5,7 @@
     <oml:name><?php echo xmlEscape($data->name); ?></oml:name>
     <oml:version><?php echo xmlEscape($data->version); ?></oml:version>
     <?php if ($data->description != null):?>
-    <?php echo "<oml:description_160>" . xmlEscape(substr($data->description, 0, 160)) . "</oml:description_160>"; ?>
+    <?php echo "<oml:description_160>" . xmlEscape(substr($data->description, 0, 160), force: true) . "</oml:description_160>"; ?>
     <?php endif; ?>
     <oml:uploader><?php echo xmlEscape($data->uploader); ?></oml:uploader>
     <oml:status><?php echo xmlEscape($data->status); ?></oml:status>
