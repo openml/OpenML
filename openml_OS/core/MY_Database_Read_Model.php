@@ -68,6 +68,11 @@ class MY_Database_Read_Model extends MY_Model {
     $this->db->where($where);
     return $this->getColumn($column, $orderby, $limit, $offset);
   }
+
+  function getColumnWhereIn($column, $key, $values, $orderby = null, $limit = null, $offset = null) {
+    $this->db->where_in($key, $values);
+    return $this->getColumn($column, $orderby, $limit, $offset);
+  }
   
   function getColumnFunction($function, $orderby = null) {
     if ($orderby != null) {

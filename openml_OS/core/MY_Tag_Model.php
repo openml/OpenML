@@ -12,7 +12,7 @@ class MY_Tag_Model extends MY_Database_Write_Model {
     for($i = 0; $i < count($tags); ++$i) {
       $tags[$i] = trim($tags[$i]);
     }
-    return $this->getColumnWhere('id', '`tag` IN ("'.implode('","',$tags).'")');
+    return $this->getColumnWhereIn('id', 'tag', $tags);
   }
 }
 ?>
