@@ -133,6 +133,19 @@ function xmlEscape($value) {
   return htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
 }
 
+// Escapes a value for safe inline interpolation inside a hand-built "..." JSON string literal.
+// (json_encode() wraps strings in quotes; those are stripped off since the templates add their own.)
+function jsonEscape($value) {
+  if ($value === null) {
+    return $value;
+  }
+  $enabled = defined('JSON_ESCAPE_ENABLED') ? filter_var(JSON_ESCAPE_ENABLED, FILTER_VALIDATE_BOOLEAN) : true;
+  if (!$enabled) {
+    return $value;
+  }
+  return substr(json_encode((string) $value), 1, -1);
+}
+
 function startsWith($haystack, $needle) {
     // search backwards starting from haystack length characters from the end
     return $needle === "" || strrpos($haystack, $needle, -strlen($haystack)) !== FALSE;
