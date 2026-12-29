@@ -219,6 +219,7 @@ class Api_votes extends MY_Api_Model {
         $knowledge_name = $knowledge_type === 'd' ? "data" : ($knowledge_type === 'f' ? "flow" : ($knowledge_type === 't' ? "task" : ($knowledge_type === 'r' ? "run" : "")));
         if($this->KnowledgePiece->getUploader($knowledge_type, $knowledge_id) == $this->user_id){
             $this->returnError(722, $this->version);
+            return;
         }
         if ($knowledge_name === "") {
             $this->returnError(711, $this->version);
