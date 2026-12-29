@@ -73,7 +73,7 @@ class Api_new extends CI_Controller {
     // (http://php.net/manual/en/language.operators.errorcontrol.phps)
     $getPostHash = @$this->input->get_post('api_key');
     $this->provided_hash = is_string($getPostHash) && $getPostHash !== '';
-    $this->provided_valid_hash = $this->provided_hash ? $this->Author->getWhere(array('session_hash' => $getPostHash)) : false;
+    $this->provided_valid_hash = $this->provided_hash ? $this->Author->getWhere(array('session_hash' => $getPostHash, "active"=>1)) : false;
     $this->authenticated = $this->provided_valid_hash || $this->ion_auth->logged_in();
     $this->user_id = false;
     $this->user_email = false;
