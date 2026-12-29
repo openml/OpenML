@@ -125,6 +125,13 @@ define( 'ES_USERNAME', 'FILL_IN' );
 define( 'ES_PASSWORD', 'FILL_IN' );
 
 /* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
+ * XML_ESCAPE_ENABLED: whether user-controlled values are HTML/XML-escaped
+ * (via htmlspecialchars with ENT_XML1) before being echoed into API XML/JSON
+ * templates. Keep this enabled unless debugging; it defaults to true.
+ * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
+define( 'XML_ESCAPE_ENABLED', 'FILL_IN');
+
+/* * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *
  * Configuration details for the Wiki server (Username, password)
  * We use the Gollem Wiki Engine
  * WIKI_USERNAME and WIKI_PASSWORD can be set by a protected proxy

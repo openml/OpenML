@@ -122,6 +122,17 @@ function arr2string( $array ) {
   }
 }
 
+function xmlEscape($value) {
+  if ($value === null) {
+    return $value;
+  }
+  $enabled = defined('XML_ESCAPE_ENABLED') ? filter_var(XML_ESCAPE_ENABLED, FILTER_VALIDATE_BOOLEAN) : true;
+  if (!$enabled) {
+    return $value;
+  }
+  return htmlspecialchars((string) $value, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+}
+
 function startsWith($haystack, $needle) {
     // search backwards starting from haystack length characters from the end
     return $needle === "" || strrpos($haystack, $needle, -strlen($haystack)) !== FALSE;
