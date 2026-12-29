@@ -108,6 +108,7 @@ class Api_splits extends CI_Controller {
   }
   
   function merge_datasets($task_id) {
+    $this->abort_on_invalid_task($task_id);
     $dir_idx = floor($task_id / $this->content_folder_modulo) * $this->content_folder_modulo;
     $directory = $this->directory . '/' . $dir_idx . '/' . $task_id;
     
@@ -122,6 +123,7 @@ class Api_splits extends CI_Controller {
   }
   
   function get($task_id) {
+    $this->abort_on_invalid_task($task_id);
     # Splits are generated and cached on the fly. In case a request is writing the 
     # splits to disk, a second request may see the partially written file. To avoid
     # reading that partial file, we must acquire a lock during writing. Because the 
@@ -155,14 +157,18 @@ class Api_splits extends CI_Controller {
     header('Content-Length: ' . filesize($split_path));
     readfile_chunked($split_path);
   }
-  
-  private function generate($function, $task_id, $filepath) {
-    $task = $this->Task->getById($task_id);
+
+  private function abort_on_invalid_task($task_id) {
+    $task = $this->Task->getById((int)$task_id);
     // JvR: in hindsight, this check belongs in the eval engine, and not here.
     if ($task === false || in_array($task->ttid, $this->task_types) === false) {
       http_response_code($this->config->item('general_http_error_code'));
       die('Task not providing datasplits.');
     }
+  }
+  
+  private function generate($function, $task_id, $filepath) {
+    $this->abort_on_invalid_task($task_id);
     $values = $this->Task_inputs->getTaskValuesAssoc($task_id);
     
     // TODO: very important. sanity check input
