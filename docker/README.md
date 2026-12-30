@@ -50,6 +50,8 @@ The following environment variables can be set (see also `set_configuration.sh`)
 | `ES_USERNAME` | `elastic` | BASE_CONFIG.php | sets `ES_USERNAME` |
 | `ES_PASSWORD` | `default` | BASE_CONFIG.php | sets `ES_PASSWORD` |
 | `ES_ENABLED` | `true` | — | determines whether document updates are sent to elasticsearch |
+| `XML_ESCAPE_ENABLED` | `true` | BASE_CONFIG.php | determines whether user-controlled values are HTML/XML-escaped in API XML responses |
+| `JSON_ESCAPE_ENABLED` | `true` | BASE_CONFIG.php | determines whether user-controlled values are JSON-escaped in hand-built API JSON responses |
 | `PHP_ENVIRONMENT` | `production` | index.php | sets the `ENVIRONMENT` constant |
 | `INDEX_ES` | `false` | — | if `true`, deletes and rebuilds all Elasticsearch indices instead of starting the REST API |
 | `MYSQLND_NET_READ_TIMEOUT` | `600` | php.ini | sets `mysqlnd.net_read_timeout` |

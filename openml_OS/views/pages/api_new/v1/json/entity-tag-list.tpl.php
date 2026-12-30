@@ -1,5 +1,5 @@
 {
-    "<?php echo $xml_tag_name; ?>_tag_list": { "tag": [
+    "<?php echo jsonEscape($xml_tag_name); ?>_tag_list": { "tag": [
         <?php 
         $first = true;
         foreach ($tags as $tag):

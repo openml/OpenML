@@ -37,6 +37,9 @@ sed "s*'ES_URL', 'FILL_IN'*'ES_URL', '${ES_URL:-elasticsearch:9200}'*g" --in-pla
 sed "s*'ES_USERNAME', 'FILL_IN'*'ES_USERNAME', '${ES_USERNAME:-elastic}'*g" --in-place ${BASE_CONFIG_PATH}
 sed "s*'ES_PASSWORD', 'FILL_IN'*'ES_PASSWORD', '${ES_PASSWORD:-default}'*g" --in-place ${BASE_CONFIG_PATH}
 
+sed "s*'XML_ESCAPE_ENABLED', 'FILL_IN'*'XML_ESCAPE_ENABLED', '${XML_ESCAPE_ENABLED:-true}'*g" --in-place ${BASE_CONFIG_PATH}
+sed "s*'JSON_ESCAPE_ENABLED', 'FILL_IN'*'JSON_ESCAPE_ENABLED', '${JSON_ESCAPE_ENABLED:-true}'*g" --in-place ${BASE_CONFIG_PATH}
+
 INDEX_PATH=${OPENML_PATH}openml/index.php
 sed "s/define('ENVIRONMENT', '.*')/define('ENVIRONMENT', '${PHP_ENVIRONMENT:-production}')/" --in-place ${INDEX_PATH}
 

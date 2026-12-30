@@ -32,7 +32,7 @@ function quote_array_strings($in){
   $array = explode(",",str_replace(array('[',']'),'',$in));
   return "[".implode(',', array_map(function($value) {
     if(!is_numeric($value)) {
-        return '"' . trim(utf8_decode($value)) . '"';
+        return '"' . jsonEscape(trim(utf8_decode($value))) . '"';
         //adds double quotes, but if you prefer single quotes, use:
         //return "'" . $value . "'";
     } else {

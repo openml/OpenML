@@ -787,16 +787,34 @@ class Api_task extends MY_Api_Model {
       }
       
       if (property_exists($constraints, 'select')) {
-        $this->db->select($constraints->select)->from($constraints->from);
-        if (property_exists($constraints, 'where')) {
-          // TODO: format where
-          $where = str_replace(array_keys($replace_array), array_values($replace_array), $constraints->where);
-          $this->db->where($where);
+        // This code needs to be extended if:
+        //  - there are more than one substitutions on the string. In that case, the order in which 
+        //    $binds is populated matters, and you'd need to insert based on strpos of the key.
+        //  - the same substitution occurs more than once in a clause. In that case the strplace
+        //    should only replace the first value, and process the second value later in order (see above).
+        //  Production and test server do not currently have such constraints (27-12-2026)
+        //  These constraints are for task types which cannot be created from user input,
+        //  so it is safe to assume they won't be added without us being able to follow up on above.
+        $binds = array();
+        $where = property_exists($constraints, "where") ? $constraints->where : "";
+        foreach ($replace_array as $token => $value) {
+            if (strpos($where, $token) !== false) {
+              // we want to replace the token with a ? for parametrization, 
+              // but some of the templates already have quotes predefined.
+              // This does not work with the paramerization so we need to ignore those quotes.
+              $where = preg_replace('/["\']?' . preg_quote($token, '/') . '["\']?/', '?', $where);
+              $binds[] = $value;
+            }
         }
-        
+
+        $sql = "SELECT {$constraints->select} FROM {$constraints->from}";
+        if ($where !== "") {
+          $sql .= " WHERE {$where}";
+        }
+       
         $acceptable_inputs = array();
-        foreach ($this->db->get()->result() as $obj) {
-          $acceptable_inputs[] = $obj->{$constraints->select};
+        foreach ($this->db->query($sql, $binds)->result() as $obj) {
+            $acceptable_inputs[] = $obj->{$constraints->select};
         }
         
         if (!in_array($input_value, $acceptable_inputs)) {

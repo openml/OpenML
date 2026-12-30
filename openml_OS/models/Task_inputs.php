@@ -8,7 +8,7 @@ class Task_inputs extends MY_Database_Write_Model {
   }
 
   function getTaskValuesAssoc($task_id) {
-    $values = $this->getWhere('task_id = ' . $task_id);
+    $values = $this->getWhere(array("task_id"=>$task_id));
     $res = array();
     if(is_array($values)) {
       foreach($values as $value) {
