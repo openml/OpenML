@@ -78,6 +78,7 @@ class Data_server extends CI_Model {
 
     // octet-stream results in a download prompt and does not run anything in the browser.
     $safe_mime_type = "application/octet-stream";
+    $is_safe_image = in_array($file->mime_type, array("image/png","image/webp","image/jpeg", "image/gif", "image/bmp", "image/heic", "image/tiff"));
     $is_safe_image = str_starts_with($file->mime_type, "image/") && $file->mime_type != "image/svg+xml";
     $is_safe_text = str_starts_with($file->mime_type, "text/plain") || $file->mime_type == "text/csv";
     if ($is_safe_image || $is_safe_text) {
