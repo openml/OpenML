@@ -139,11 +139,15 @@ function xmlEscape($value, $force = false) {
 
 // Escapes a value for safe inline interpolation inside a hand-built "..." JSON string literal.
 // (json_encode() wraps strings in quotes; those are stripped off since the templates add their own.)
-function jsonEscape($value) {
+// $force bypasses JSON_ESCAPE_ENABLED: use it on fields that were already
+// unconditionally escaped before the escaping feature flag was introduced,
+// since disabling the flag must not reintroduce well-formedness bugs that
+// existed independently of it.
+function jsonEscape($value, $force = false) {
   if ($value === null) {
     return $value;
   }
-  $enabled = defined('JSON_ESCAPE_ENABLED') ? filter_var(JSON_ESCAPE_ENABLED, FILTER_VALIDATE_BOOLEAN) : true;
+  $enabled = $force || (defined('JSON_ESCAPE_ENABLED') ? filter_var(JSON_ESCAPE_ENABLED, FILTER_VALIDATE_BOOLEAN) : true);
   if (!$enabled) {
     return $value;
   }

@@ -15,12 +15,12 @@
              if ($i>0) echo ","; ?>
        {"id": <?php echo $p->id; ?>,
 		   "flow_id": <?php echo $p->implementation_id; ?>,
-		   "flow_name": "<?php echo jsonEscape($p->flow_name); ?>",
-		   "full_name": "<?php echo jsonEscape($p->flow_fullName) . '_' . jsonEscape($p->name); ?>",
-		   "parameter_name": "<?php echo jsonEscape($p->name); ?>",
-		   "data_type": "<?php echo jsonEscape($p->dataType); ?>",
-		   "default_value": "<?php echo jsonEscape($p->defaultValue); ?>",
-		   "value": "<?php echo jsonEscape($p->value); ?>"}
+		   "flow_name": "<?php echo jsonEscape($p->flow_name, force: true); ?>",
+		   "full_name": "<?php echo jsonEscape($p->flow_fullName, force: true) . '_' . jsonEscape($p->name, force: true); ?>",
+		   "parameter_name": "<?php echo jsonEscape($p->name, force: true); ?>",
+		   "data_type": "<?php echo jsonEscape($p->dataType, force: true); ?>",
+		   "default_value": "<?php echo jsonEscape($p->defaultValue, force: true); ?>",
+		   "value": "<?php echo jsonEscape($p->value, force: true); ?>"}
      <?php endfor; ?>
    ],
    <?php endif; ?>
